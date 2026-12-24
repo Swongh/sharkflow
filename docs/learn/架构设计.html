@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sharkflow 架构设计分析 · DeerFlow 2.3.0-dev 派生代码库</title>
+<style>
+  :root{
+    --ink:#12202e;
+    --ink-2:#2c4054;
+    --muted:#5f7183;
+    --line:#dce4ee;
+    --bg:#f6f8fb;
+    --card:#ffffff;
+    --accent:#0b6b62;
+    --navy:#103a63;
+    --warn:#a8540a;
+    --infer:#6b34c9;
+    --danger:#a4243b;
+    --code:#eef3f8;
+    --shadow:0 1px 2px rgba(16,58,99,.06),0 8px 24px rgba(16,58,99,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15.5px;line-height:1.78;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--navy);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+  /* ---------- 顶部 ---------- */
+  header.hero{
+    background:linear-gradient(135deg,#0d2b45 0%,#103a63 45%,#0b6b62 100%);
+    color:#eaf2f8;padding:52px 24px 40px;border-bottom:4px solid #0b6b62;
+  }
+  .hero-inner{max-width:1180px;margin:0 auto}
+  .kicker{font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:#9fc7d8;margin:0 0 14px}
+  h1{margin:0 0 12px;font-size:34px;line-height:1.3;letter-spacing:-.01em;font-weight:700}
+  .sub{margin:0 0 22px;font-size:16px;color:#c8dcea;max-width:900px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px;color:#b7d0e0}
+  .meta span b{color:#eaf2f8;font-weight:600}
+
+  /* ---------- 布局 ---------- */
+  .layout{max-width:1180px;margin:0 auto;padding:34px 24px 80px;display:grid;grid-template-columns:238px minmax(0,1fr);gap:38px}
+  nav.toc{position:sticky;top:22px;align-self:start;max-height:calc(100vh - 44px);overflow:auto;font-size:13.5px}
+  nav.toc .t{font-size:11.5px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin:0 0 10px;font-weight:700}
+  nav.toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+  nav.toc li{margin:0}
+  nav.toc a{display:block;padding:6px 10px;color:var(--ink-2);border-left:2px solid transparent;margin-left:-2px;border-radius:0 4px 4px 0}
+  nav.toc a:hover{background:#eef3f8;text-decoration:none}
+  nav.toc a.active{color:var(--accent);border-left-color:var(--accent);background:#eaf4f2;font-weight:600}
+  nav.toc .n{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px;font-size:12px}
+
+  main{min-width:0}
+  section{margin:0 0 46px;scroll-margin-top:18px}
+  h2{
+    font-size:23px;margin:0 0 6px;line-height:1.4;font-weight:700;color:var(--ink);
+    display:flex;align-items:baseline;gap:10px;
+  }
+  h2 .num{
+    font-size:12.5px;font-weight:700;color:#fff;background:var(--navy);
+    border-radius:4px;padding:2px 7px;letter-spacing:.04em;flex:none;transform:translateY(-2px)
+  }
+  h2+.lede{color:var(--muted);margin:0 0 18px;font-size:14.5px}
+  h3{font-size:17px;margin:28px 0 8px;color:var(--navy);font-weight:700}
+  h4{font-size:15px;margin:20px 0 6px;color:var(--ink-2);font-weight:700}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 14px;padding-left:22px}
+  li{margin:5px 0}
+  strong{color:var(--ink)}
+
+  /* ---------- 组件 ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:var(--shadow);margin:0 0 16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+  .fact .k{font-size:11.5px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:0 0 4px;font-weight:700}
+  .fact .v{font-size:15px;font-weight:600;color:var(--ink);line-height:1.5}
+  .fact .v small{font-weight:400;color:var(--muted);font-size:12.5px}
+
+  .ev{
+    display:inline-block;font-size:12px;line-height:1.5;
+    background:var(--code);border:1px solid #cfdbe8;border-radius:4px;
+    padding:0 6px;color:var(--navy);white-space:nowrap;vertical-align:1px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ev:hover{background:#e3edf7;text-decoration:none}
+  .evs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+
+  .box{border-radius:9px;padding:14px 17px;margin:14px 0;border:1px solid var(--line);background:var(--card)}
+  .box .h{font-weight:700;font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+  .box p:last-child,.box ul:last-child{margin-bottom:0}
+  .box.rule{border-left:4px solid var(--accent);background:#f3faf8}
+  .box.warn{border-left:4px solid var(--warn);background:#fdf7ef}
+  .box.infer{border-left:4px solid var(--infer);background:#f7f3fe}
+  .box.risk{border-left:4px solid var(--danger);background:#fdf2f4}
+  .box .h .tag{font-size:11px;font-weight:700;letter-spacing:.08em;padding:1px 6px;border-radius:3px;color:#fff}
+  .box.rule .tag{background:var(--accent)}
+  .box.warn .tag{background:var(--warn)}
+  .box.infer .tag{background:var(--infer)}
+  .box.risk .tag{background:var(--danger)}
+
+  table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  thead th{background:#eef3f8;text-align:left;font-weight:700;color:var(--ink-2);padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:8px 11px;border-bottom:1px solid #edf2f7;vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#fbfcfe}
+  td code,th code{font-size:12.5px;background:var(--code);padding:1px 5px;border-radius:3px}
+
+  pre{background:#0f2438;color:#dceaf5;padding:14px 16px;border-radius:8px;overflow:auto;font-size:12.8px;line-height:1.6;margin:12px 0 16px}
+  pre .c{color:#8fb3cc}
+  pre .k{color:#ffd479}
+
+  /* 流程图 */
+  .flow{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0 18px}
+  .flow .row{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;justify-content:center}
+  .node{
+    border:1px solid #c9d7e6;border-radius:8px;padding:9px 13px;background:#f8fbfe;
+    font-size:13px;line-height:1.45;min-width:120px;text-align:center;flex:1 1 150px
+  }
+  .node b{display:block;font-size:13.5px;color:var(--navy)}
+  .node small{color:var(--muted);font-size:11.5px}
+  .node.pub{background:#e8f4f1;border-color:#9cccc3}
+  .node.gw{background:#eef2fa;border-color:#b9c7e2}
+  .node.fe{background:#fdf5ec;border-color:#e5cba9}
+  .arrow{text-align:center;color:#8aa2b8;font-size:15px;margin:8px 0;letter-spacing:.3em}
+
+  .layer{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+  .layer .lt{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+  .chain{display:flex;flex-wrap:wrap;gap:6px}
+  .chain span{font-size:12.3px;background:#f1f5fa;border:1px solid #d8e3ef;border-radius:20px;padding:2px 10px;color:var(--ink-2)}
+  .chain span.opt{background:#fff;border-style:dashed;color:var(--muted)}
+  .chain span.core{background:#e8f4f1;border-color:#a9d2c9;color:#0b5c54}
+
+  .pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:20px;border:1px solid;vertical-align:1px}
+  .pill.ok{color:#0b6b62;border-color:#9cccc3;background:#eefaf7}
+  .pill.no{color:#a4243b;border-color:#e3b9c2;background:#fdf2f4}
+  .pill.mid{color:#a8540a;border-color:#e7c9a3;background:#fdf7ef}
+
+  footer{border-top:1px solid var(--line);background:#fff;padding:26px 24px 40px;color:var(--muted);font-size:13px}
+  footer .fi{max-width:1180px;margin:0 auto}
+
+  @media (max-width:1000px){
+    .layout{grid-template-columns:1fr;gap:20px}
+    nav.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
+    nav.toc ol{columns:2;column-gap:18px}
+    .grid3,.grid2{grid-template-columns:1fr}
+    h1{font-size:26px}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt}
+    nav.toc{display:none}
+    .layout{display:block;padding:0}
+    header.hero{background:#fff;color:#000;border-bottom:2px solid #000}
+    .hero .sub,.meta{color:#333}
+    section{page-break-inside:auto}
+    h2{page-break-after:avoid}
+    .card,.box,table,pre{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="kicker">Architecture Review · 内部技术文档</p>
+    <h1>sharkflow 架构设计分析</h1>
+    <p class="sub">ByteDance DeerFlow 2.3.0-dev 的团队派生代码库：一个把 LangGraph Agent 运行时、FastAPI Gateway、Next.js 控制台与 IM 通道打成一体的「超级 Agent 宿主」。本文只依据 <b>main 分支的真实代码、配置与文档</b> 得出结论，关键判断均给出可复核的文件与行号。</p>
+    <div class="meta">
+      <span>代码基线 <b>main @ b011678</b></span>
+      <span>版本 <b>2.3.0-dev</b></span>
+      <span>仓库 <b>github.com/Swongh/sharkflow</b></span>
+      <span>读者 <b>项目负责人 / 架构评审</b></span>
+      <span>方法 <b>静态阅读 + 仓库统计（未启动服务）</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="目录">
+    <p class="t">目录</p>
+    <ol>
+      <li><a href="#s0"><span class="n">00</span>结论速览</a></li>
+      <li><a href="#s1"><span class="n">01</span>项目定位与规模</a></li>
+      <li><a href="#s2"><span class="n">02</span>运行时拓扑与入口</a></li>
+      <li><a href="#s3"><span class="n">03</span>分层与依赖边界</a></li>
+      <li><a href="#s4"><span class="n">04</span>一次运行的完整生命周期</a></li>
+      <li><a href="#s5"><span class="n">05</span>Agent 装配与中间件链</a></li>
+      <li><a href="#s6"><span class="n">06</span>状态、持久化与检查点</a></li>
+      <li><a href="#s7"><span class="n">07</span>流式链路与前后端契约</a></li>
+      <li><a href="#s8"><span class="n">08</span>配置与扩展的权限分层</a></li>
+      <li><a href="#s9"><span class="n">09</span>安全模型与上线清单</a></li>
+      <li><a href="#s10"><span class="n">10</span>架构判断与风险</a></li>
+      <li><a href="#s11"><span class="n">11</span>阅读路径</a></li>
+      <li><a href="#s12"><span class="n">12</span>证据索引</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+  <!-- ============ 0 ============ -->
+  <section id="s0">
+    <h2><span class="num">00</span>结论速览</h2>
+    <p class="lede">如果只读一页，读这一页。下面 7 条判断构成后文的骨架，每条都指向正文的证据段落。</p>
+
+    <div class="card">
+      <p><strong>一句话架构：</strong>一个 LangGraph「lead agent」图 + 一条三十余层中间件链构成 Agent 内核（可独立发布的 <code>deerflow-harness</code>），被 FastAPI Gateway 以「同进程嵌入」的方式托管，对外表现为一套 LangGraph 兼容的 REST/SSE API；Next.js 前端与六个 IM 平台都只是这套 API 的客户端，nginx 是唯一对外入口。</p>
+      <div class="evs">
+        <a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L950">agent.py:950 make_lead_agent</a>
+        <a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/tool_error_handling_middleware.py#L454">tool_error_handling_middleware.py:454</a>
+        <a class="ev" href="../../docker/nginx/nginx.conf#L107">nginx.conf:107</a>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="fact"><p class="k">硬边界一 · 代码</p><p class="v">harness 永不 import app<br><small>单向依赖，CI 门禁</small></p></div>
+      <div class="fact"><p class="k">硬边界二 · 入口</p><p class="v">只有 nginx:2026 对外<br><small>Gateway 8001 仅容器内</small></p></div>
+      <div class="fact"><p class="k">硬边界三 · 信任</p><p class="v">run context 服务端字段双路清洗<br><small>body.context + body.config</small></p></div>
+    </div>
+
+    <h3>七条核心判断</h3>
+    <ol>
+      <li><strong>这是一个「宿主 + 可发布内核」的双层设计，而不是微服务。</strong> Agent 运行时在每个部署形态里都跑在 Gateway 进程内；harness 可单独发布，但不会单独运行。<a class="ev" href="../../backend/AGENTS.md#L5">backend/AGENTS.md:5</a></li>
+      <li><strong>真正的复杂度在中间件链，不在图结构。</strong> 图由 <code>create_agent</code> 一次装配完成，行为差异几乎全部由 30 余个中间件的顺序与开关决定；代码明确规定「第一个中间件是最外层模型包装」<a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/AGENTS.md#L23">middlewares/AGENTS.md:23</a>。<em>改行为先改顺序意识。</em></li>
+      <li><strong>默认部署画像是「单机可信环境」。</strong> 入口 loopback、SQLite、内存事件桥、本地直执行沙箱、审批关闭——每一条都是默认值，也是一条上线前必须逐项改写的开关。<a class="ev" href="../../docker/docker-compose.yaml#L67">docker-compose.yaml:67</a><a class="ev" href="../../config.example.yaml#L1871">config.example.yaml:1871</a></li>
+      <li><strong>水平扩展不是配置项，而是一整套前提。</strong> 多 worker/多实例时 Gateway <em>拒绝启动</em>，除非同时满足 PostgreSQL、DB 事件存储、心跳租约与 Redis 流桥。<a class="ev" href="../../config.example.yaml#L3327">config.example.yaml:3327</a></li>
+      <li><strong>权限分层的关键不是「谁能调 API」，而是「哪份配置能写代码」。</strong> <code>plugins:</code> 只在 <code>config.yaml</code> 且仅启动时加载，因为它一旦加载就以 Gateway 权限执行；API 可写的 <code>extensions_config.json</code> 只承载 MCP 与技能状态。<a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L27">extensions/AGENTS.md:27</a></li>
+      <li><strong>团队二开的正确姿势是「扩展优先」，但扩展契约与主版本解耦。</strong> <code>deerflow-extension-api</code> 独立版本号（0.2.16），与主仓 2.3.0-dev 不同步，说明它是跨版本稳定面。<a class="ev" href="../../backend/packages/extension-api/pyproject.toml#L3">extension-api/pyproject.toml:3</a></li>
+      <li><strong>最大治理风险是「文档与代码的规模落差」。</strong> 顶层架构文档用 8 个中间件描述链路，代码实际装配的层数约为其四倍；按文档做改动会低估影响面。<a class="ev" href="../../docs/ARCHITECTURE.md#L78">docs/ARCHITECTURE.md:78</a></li>
+    </ol>
+
+    <h3>关键约束 Top 10（评审时逐条对照）</h3>
+    <table>
+      <thead><tr><th>#</th><th>约束</th><th>违背后果</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>harness 不得 import <code>app.*</code></td><td>CI <code>test_harness_boundary</code> 失败，发布包被污染</td><td><a class="ev" href="../../backend/AGENTS.md#L49">backend/AGENTS.md:49</a></td></tr>
+        <tr><td>2</td><td>新增对外端口必须写显式绑定地址</td><td>裸 <code>${PORT}:2026</code> 会绑 0.0.0.0，被约定与 CI 拒绝</td><td><a class="ev" href="../../docker/AGENTS.md">docker/AGENTS.md</a></td></tr>
+        <tr><td>3</td><td>服务端自有 run context 字段必须双路清除</td><td>客户端可伪造 <code>non_interactive</code> 等标志，绕过澄清</td><td><a class="ev" href="../../backend/app/gateway/services.py#L1349">services.py:1349</a></td></tr>
+        <tr><td>4</td><td>中间件顺序即行为，新增需声明放置点</td><td>净化、预算、回执层序错乱后静默改变模型输入</td><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/tool_error_handling_middleware.py#L454">tool_error_handling_middleware.py:454</a></td></tr>
+        <tr><td>5</td><td>一个线程只能有一个写者</td><td>run、检查点写入、分支、删除互相覆盖</td><td><a class="ev" href="../../backend/app/gateway/AGENTS.md">app/gateway/AGENTS.md</a>「One writer per thread」</td></tr>
+        <tr><td>6</td><td>只有持有租约的 worker 能提交终态</td><td>崩溃恢复会覆盖活着的运行结果</td><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1871">manager.py:1871</a></td></tr>
+        <tr><td>7</td><td>检查点通道模式进程内冻结</td><td>伪造 configurable 键即可重配进程，被 fail-closed 拦下</td><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L977">agent.py:977</a></td></tr>
+        <tr><td>8</td><td>版本四处字段必须一致</td><td>打 tag 时 CI 阻断发布</td><td><a class="ev" href="../../AGENTS.md">AGENTS.md</a> 版本一致性条款</td></tr>
+        <tr><td>9</td><td>nginx 的 WebSocket 正则需先于通用 threads 正则</td><td>Live Browser / Computer Use 流被降级为普通 HTTP</td><td><a class="ev" href="../../docker/nginx/nginx.conf#L272">nginx.conf:272</a></td></tr>
+        <tr><td>10</td><td>扩展一旦加载即以 Gateway 权限运行，不加沙箱</td><td>不可信来源的扩展等于主机代码执行</td><td><a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L27">extensions/AGENTS.md:27</a></td></tr>
+      </tbody>
+    </table>
+
+    <div class="box infer">
+      <p class="h"><span class="tag">推断</span>关于「派生」这件事</p>
+      <p>仓库只有 1 个提交（<code>b011678</code>，「首次提交 deerflow 源码，后续基于源码二开！」），因此<strong>无法用 git 历史区分「上游原样」与「团队改动」</strong>。后续评估上游合并成本时，必须以文件级 diff 对上游 <code>bytedance/deer-flow</code> 做比对，而不能看提交历史。这一点属于基于仓库事实的推断，不是代码断言。</p>
+    </div>
+  </section>
+
+  <!-- ============ 1 ============ -->
+  <section id="s1">
+    <h2><span class="num">01</span>项目定位与规模</h2>
+    <p class="lede">先建立量的直觉：哪些目录值得读、哪些是生成物、改动会落在多大的面上。</p>
+
+    <h3>1.1 定位</h3>
+    <p>README 与架构文档把 DeerFlow 2.x 定义为「super agent harness」：不是让你自己拼装框架，而是自带文件系统、记忆、技能、沙箱执行、规划与子代理的运行时；2.0 相对 1.x 是完全重写，不与旧版共享代码。<a class="ev" href="../../README.md#L102">README.md:102</a><a class="ev" href="../../docs/ARCHITECTURE.md#L10">docs/ARCHITECTURE.md:10</a></p>
+    <p>代码结构印证了这个定位：<code>backend/</code> 同时提供「可发布的内核」（harness）与「不可发布的应用」（Gateway + IM 通道），二者用 import 方向强制分开。<a class="ev" href="../../backend/AGENTS.md#L3">backend/AGENTS.md:3</a></p>
+
+    <h3>1.2 规模（本仓库实测）</h3>
+    <table>
+      <thead><tr><th>维度</th><th>数量</th><th>统计方式</th></tr></thead>
+      <tbody>
+        <tr><td>harness Python 代码</td><td>240,179 行</td><td><code>find backend/packages/harness/deerflow -name "*.py" | xargs wc -l</code></td></tr>
+        <tr><td>Gateway / 通道 Python 代码</td><td>74,130 行</td><td><code>find backend/app -name "*.py" | xargs wc -l</code></td></tr>
+        <tr><td>前端 TS/TSX</td><td>127,483 行</td><td><code>find frontend/src -name "*.ts*" | xargs wc -l</code></td></tr>
+        <tr><td>Gateway 路由文件</td><td>48 个</td><td><code>ls backend/app/gateway/routers/*.py</code></td></tr>
+        <tr><td>中间件模块</td><td>61 个 <code>.py</code></td><td><code>ls backend/packages/harness/deerflow/agents/middlewares/*.py</code></td></tr>
+        <tr><td>持久化子域</td><td>30 个目录</td><td><code>ls -d backend/packages/harness/deerflow/persistence/*/</code></td></tr>
+        <tr><td>数据库迁移脚本</td><td>71 个</td><td><code>persistence/migrations/versions/*.py</code></td></tr>
+        <tr><td>可插拔 provider（community）</td><td>34 个目录</td><td>搜索、抓取、沙箱等外部集成</td></tr>
+        <tr><td>后端测试文件</td><td>1,298 个 <code>test_*.py</code></td><td><code>ls backend/tests/test_*.py | wc -l</code></td></tr>
+        <tr><td>公开技能</td><td>23 个</td><td><code>ls skills/public</code></td></tr>
+        <tr><td>扩展示例</td><td>19 个</td><td><code>ls -d examples/*/</code></td></tr>
+        <tr><td>配置模板</td><td>216 KB，<code>config_version: 70</code></td><td><a class="ev" href="../../config.example.yaml#L23">config.example.yaml:23</a></td></tr>
+      </tbody>
+    </table>
+
+    <div class="box rule">
+      <p class="h"><span class="tag">读法</span>规模带来的直接结论</p>
+      <p>这是一个「配置面极大、内核极大、文档极多」的仓库：<code>config.yaml</code> 单文件 21 万字节、54 个顶层配置段；<code>agents/lead_agent/agent.py</code> 单文件 1,636 行、<code>app/gateway/services.py</code> 4,170 行。任何「顺手改一下」的改动都会穿过这些巨型文件，评审时必须先定位所属模块，而不是从入口文件改起。</p>
+    </div>
+
+    <h3>1.3 目录地图（按职责，而非按层级）</h3>
+    <table>
+      <thead><tr><th>路径</th><th>职责</th><th>是否可以单独发布</th></tr></thead>
+      <tbody>
+        <tr><td><code>backend/packages/harness/deerflow/</code></td><td>Agent 框架：agents、runtime、tools、sandbox、models、mcp、skills、memory、config、persistence</td><td><span class="pill ok">是</span> <code>deerflow-harness</code></td></tr>
+        <tr><td><code>backend/packages/extension-api/</code></td><td>宿主无关的扩展公开契约（Protocol、键名、辅助函数）</td><td><span class="pill ok">是</span> <code>deerflow-extension-api</code></td></tr>
+        <tr><td><code>backend/app/</code></td><td>FastAPI Gateway（REST、内嵌运行时、鉴权）与 IM 通道、调度器</td><td><span class="pill no">否</span></td></tr>
+        <tr><td><code>frontend/src/</code></td><td>Next.js 控制台：threads、流、产物预览、设置、文档站</td><td><span class="pill no">否</span>（镜像）</td></tr>
+        <tr><td><code>docker/</code>、<code>deploy/helm/</code></td><td>Compose、nginx、provisioner、Helm 图表</td><td><span class="pill no">否</span></td></tr>
+        <tr><td><code>contracts/</code></td><td>跨组件 JSON 契约（run 事件流、子代理状态、定时任务错误等）</td><td><span class="pill mid">共享</span></td></tr>
+        <tr><td><code>skills/public/</code>、<code>skills/custom/</code></td><td>提交入库的技能 / 本地私有技能（gitignore）</td><td><span class="pill no">否</span></td></tr>
+        <tr><td><code>examples/</code></td><td>19 个可安装扩展示例（含全栈插件）</td><td><span class="pill ok">是</span>（各自独立包）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section id="s2">
+    <h2><span class="num">02</span>运行时拓扑与入口</h2>
+    <p class="lede">四个进程、一个入口、三条路由规则。这一节决定了「谁能访问到什么」。</p>
+
+    <h3>2.1 服务与端口</h3>
+    <div class="flow">
+      <div class="row">
+        <div class="node pub"><b>nginx</b><small>2026 · 唯一发布端口</small></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="row">
+        <div class="node gw"><b>Gateway</b><small>8001 · REST + 内嵌 Agent 运行时</small></div>
+        <div class="node fe"><b>Frontend</b><small>3000 · Next.js</small></div>
+        <div class="node"><b>Provisioner</b><small>8002 · 可选，K8s/PVC 沙箱</small></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="row">
+        <div class="node"><b>SQLite / PostgreSQL</b><small>业务库 + 检查点 + run 事件</small></div>
+        <div class="node"><b>Redis</b><small>可选 · 跨进程流桥与缓存</small></div>
+        <div class="node"><b>沙箱容器 / 远程沙箱</b><small>Agent 代码执行面</small></div>
+      </div>
+    </div>
+    <div class="evs">
+      <a class="ev" href="../../docs/ARCHITECTURE.md#L31">docs/ARCHITECTURE.md:31</a>
+      <a class="ev" href="../../docker/nginx/nginx.conf#L81">nginx.conf:81</a>
+      <a class="ev" href="../../docker/docker-compose.yaml#L36">docker-compose.yaml:36 redis</a>
+      <a class="ev" href="../../docker/docker-compose.yaml#L224">docker-compose.yaml:224 provisioner</a>
+    </div>
+
+    <h3>2.2 nginx 的三条路由规则</h3>
+    <table>
+      <thead><tr><th>规则</th><th>行为</th><th>为什么这样设计</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/langgraph/*</code></td><td>重写为 <code>/api/*</code> 后转 Gateway</td><td>让标准 LangGraph SDK 客户端无需独立 LangGraph Server</td><td><a class="ev" href="../../docker/nginx/nginx.conf#L107">nginx.conf:107</a></td></tr>
+        <tr><td><code>/api/*</code>（其余）</td><td>原样转 Gateway</td><td>REST 与 SSE、上传、WebSocket 都走同一后端</td><td><a class="ev" href="../../docker/nginx/nginx.conf#L383">nginx.conf:383</a></td></tr>
+        <tr><td><code>/*</code></td><td>转 Next.js 前端</td><td>统一同源，避免浏览器 CORS 与 cookie 分裂</td><td><a class="ev" href="../../docker/nginx/nginx.conf#L401">nginx.conf:401</a></td></tr>
+      </tbody>
+    </table>
+    <p>值得注意的几个「例外 Location」，它们本质上是把后端的能力边界写进了反向代理：</p>
+    <ul>
+      <li><strong>上传与流式请求体放大到 101M 且关闭请求缓冲</strong>，因为 Gateway 只统计文件字节，需要为 multipart 预留空间。<a class="ev" href="../../docker/nginx/nginx.conf#L216">nginx.conf:216</a></li>
+      <li><strong>两个 WebSocket 流（browser / computer）单独成段</strong>，并且必须排在通用 <code>^/api/threads</code> 正则之前，否则 Upgrade 头不会转发。<a class="ev" href="../../docker/nginx/nginx.conf#L272">nginx.conf:272</a></li>
+      <li><strong>读超时统一拉到 600s</strong>，因为 <code>/compact</code>、<code>/suggestions</code>、<code>/runs/wait</code> 会长时间占住响应。<a class="ev" href="../../docker/nginx/nginx.conf#L321">nginx.conf:321</a></li>
+      <li><strong>回环地址规范化</strong>：<code>127.0.0.1</code> 与 <code>[::1]</code> 301 到 <code>localhost</code>，否则浏览器会把同一个登录会话拆成两个 cookie 罐。<a class="ev" href="../../docker/nginx/nginx.conf#L61">nginx.conf:61</a></li>
+    </ul>
+
+    <h3>2.3 「默认只监听回环」是写进代码与测试的约定</h3>
+    <p>Compose 只发布 2026，且主机侧默认 <code>127.0.0.1</code>；Gateway 在容器内监听 <code>0.0.0.0:8001</code>，但从不 <code>ports:</code> 出去。<a class="ev" href="../../docker/docker-compose.yaml#L67">docker-compose.yaml:67</a><a class="ev" href="../../docker/docker-compose.yaml#L141">docker-compose.yaml:141</a></p>
+    <p>本地 <code>make dev</code> 走 <code>scripts/serve.sh</code>，Gateway 与前端都显式绑 <code>127.0.0.1</code>。<a class="ev" href="../../scripts/serve.sh#L564">serve.sh:564</a></p>
+    <div class="box rule">
+      <p class="h"><span class="tag">约定</span>这条不是文档建议，是 CI 断言</p>
+      <p><code>backend/tests/test_compose_default_bind_host.py</code> 逐服务校验两个 Compose 文件的绑定地址；<code>test_local_dev_loopback_bind.py</code> 校验本地启动。也就是说，把 <code>${BIND_HOST:-127.0.0.1}</code> 改成裸 <code>${PORT}:2026</code> 会直接红。<a class="ev" href="../../docs/agent-service-topology.md#L9">agent-service-topology.md:9</a></p>
+    </div>
+
+    <h4>安全侧的意义</h4>
+    <p>项目公开文档明确写了原因：DeerFlow 具备系统命令执行、资源操作与业务调用能力，默认设计为「本地可信环境」。若要跨机访问，必须先有 IP 白名单、强认证反代或网络隔离。<a class="ev" href="../../docs/guide/security.md">docs/guide/security.md</a></p>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section id="s3">
+    <h2><span class="num">03</span>分层与依赖边界</h2>
+    <p class="lede">三个 Python 包、一个强制方向、一个公开契约。理解这一节，才能判断一个需求该落在哪一层。</p>
+
+    <h3>3.1 依赖方向</h3>
+    <div class="flow">
+      <div class="row">
+        <div class="node fe"><b>app.*</b><small>Gateway、路由、鉴权、IM 通道、调度器</small></div>
+      </div>
+      <div class="arrow">↓ import</div>
+      <div class="row">
+        <div class="node gw"><b>deerflow.*</b><small>harness：可发布的 Agent 框架</small></div>
+        <div class="node pub"><b>deerflow_extension_api</b><small>公开契约：Protocol 与键名</small></div>
+      </div>
+      <div class="arrow">↑ 被实现 / 被依赖</div>
+      <div class="row">
+        <div class="node"><b>第三方扩展包</b><small>examples/ 下 19 个示例</small></div>
+      </div>
+    </div>
+    <p>规则原文只有一句：<strong>「harness 永不 import <code>app</code>」</strong>，原因是 harness 会被单独发布，而 <code>app</code> 不会。<a class="ev" href="../../backend/AGENTS.md#L49">backend/AGENTS.md:49</a> 该规则由 <code>backend/tests/test_harness_boundary.py</code> 在 CI 中强制。<a class="ev" href="../../docs/ARCHITECTURE.md#L63">docs/ARCHITECTURE.md:63</a></p>
+
+    <h3>3.2 三个包的身份差异</h3>
+    <table>
+      <thead><tr><th>包</th><th>导入前缀</th><th>版本</th><th>是否发布</th><th>关键含义</th></tr></thead>
+      <tbody>
+        <tr><td><code>deerflow-harness</code></td><td><code>deerflow.*</code></td><td>2.3.0-dev</td><td>是</td><td>内核；所有 Agent 行为的归属地</td></tr>
+        <tr><td><code>deerflow-extension-api</code></td><td><code>deerflow_extension_api</code></td><td><strong>0.2.16</strong></td><td>是</td><td>跨宿主契约；版本独立演进</td></tr>
+        <tr><td>Gateway（无包名）</td><td><code>app.*</code></td><td>随主仓</td><td>否</td><td>宿主：HTTP、鉴权、run 准入、IM</td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/pyproject.toml#L3">backend/pyproject.toml:3</a>
+      <a class="ev" href="../../backend/packages/harness/pyproject.toml#L3">harness/pyproject.toml:3</a>
+      <a class="ev" href="../../backend/packages/extension-api/pyproject.toml#L3">extension-api/pyproject.toml:3</a>
+    </div>
+    <div class="box infer">
+      <p class="h"><span class="tag">推断</span>扩展契约的版本策略值得确认</p>
+      <p>扩展契约停在 0.2.x 而主仓是 2.3.0-dev，说明它被当作「对外稳定面」单独管版本（代码里可见 API 版本校验逻辑在加载器中）。<a class="ev" href="../../backend/packages/harness/deerflow/extensions/loader.py">extensions/loader.py</a> 建议在发布流程中明确：<strong>哪些改动必须提升 extension-api 版本、哪些只需主仓版本</strong>，否则扩展作者会以主仓版本判断兼容性。</p>
+    </div>
+
+    <h3>3.3 「一个运行时，多个客户端」</h3>
+    <p>部署形态有三类（本地 <code>make dev</code>、Docker、生产），但 Agent 执行路径只有一条：都经由 Gateway 的 <code>RunManager</code> + <code>run_agent()</code> + <code>StreamBridge</code>。<a class="ev" href="../../docs/ARCHITECTURE.md#L73">docs/ARCHITECTURE.md:73</a></p>
+    <p>Web 前端、六个 IM 平台、定时任务、嵌入式客户端 <code>DeerFlowClient</code>、扩展的 AgentRuns 句柄，全部是这条路径的调用方——这是「一体化」的真正含义：<strong>不是服务多，而是入口多、内核只有一个</strong>。<a class="ev" href="../../docs/ARCHITECTURE.md#L157">docs/ARCHITECTURE.md:157</a></p>
+
+    <h3>3.4 同类能力的三种承载方式（决定「需求放哪里」）</h3>
+    <table>
+      <thead><tr><th>承载方式</th><th>适用</th><th>代价</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td>核心代码（harness）</td><td>修 bug；Agent 回路、记忆、上下文压缩、鉴权</td><td>牵动全部部署；需过 harness 边界与全量测试</td><td><a class="ev" href="../../AGENTS.md">AGENTS.md</a>「Evaluate an extension first」</td></tr>
+        <tr><td>打包扩展（<code>plugins:</code>）</td><td>业务集成、私有工具、额外路由与中间件</td><td>以 Gateway 权限执行、需重启、不沙箱</td><td><a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L27">extensions/AGENTS.md:27</a></td></tr>
+        <tr><td>MCP 服务器</td><td>把外部系统工具化，独立进程、独立开关</td><td>以进程外方式提供工具，能力受 MCP 协议约束</td><td><a class="ev" href="../../extensions_config.example.json">extensions_config.example.json</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section id="s4">
+    <h2><span class="num">04</span>一次运行的完整生命周期</h2>
+    <p class="lede">从 HTTP 请求到 SSE 关闭，中间有准入、租约、检查点、终态提交四道关卡。这是全仓最值得精读的链路。</p>
+
+    <h3>4.1 入口与路由</h3>
+    <p>前端与 SDK 走的是 LangGraph 兼容路由；核心三个：</p>
+    <table>
+      <thead><tr><th>路由</th><th>语义</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/threads/{id}/runs/stream</code></td><td>创建并流式执行（最常用）</td><td><a class="ev" href="../../backend/app/gateway/routers/thread_runs.py#L1398">thread_runs.py:1398</a></td></tr>
+        <tr><td><code>POST /api/threads/{id}/runs/wait</code></td><td>等待整次运行结束再返回</td><td><a class="ev" href="../../backend/app/gateway/routers/thread_runs.py#L1454">thread_runs.py:1454</a></td></tr>
+        <tr><td><code>POST /api/threads/{id}/runs/{run_id}/cancel</code></td><td>取消</td><td><a class="ev" href="../../backend/app/gateway/routers/thread_runs.py#L1663">thread_runs.py:1663</a></td></tr>
+        <tr><td><code>POST /api/runs/stream</code></td><td>无 thread 前缀的等价格式</td><td><a class="ev" href="../../backend/app/gateway/routers/runs.py#L35">runs.py:35</a></td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 七个阶段</h3>
+    <div class="flow">
+      <div class="row">
+        <div class="node"><b>1 准入</b><small>鉴权 → 所有者 → 线程操作占位</small></div>
+        <div class="node"><b>2 装配</b><small>解析配置快照、模型、技能、工具</small></div>
+        <div class="node"><b>3 建 run</b><small>RunRecord pending</small></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="row">
+        <div class="node"><b>4 启动</b><small>try_start：pending → running</small></div>
+        <div class="node"><b>5 执行</b><small>中间件链 + 图 + 工具 + 检查点</small></div>
+        <div class="node"><b>6 流式</b><small>StreamBridge → SSE</small></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="row">
+        <div class="node"><b>7 终态</b><small>CAS 提交 + 清理 + run.end</small></div>
+      </div>
+    </div>
+
+    <h4>状态机</h4>
+    <pre><span class="c"># backend/packages/harness/deerflow/runtime/runs/schemas.py:23</span>
+<span class="k">class</span> RunStatus(StrEnum):
+    pending = <span style="color:#9ad2a8">"pending"</span>
+    running = <span style="color:#9ad2a8">"running"</span>
+    success = <span style="color:#9ad2a8">"success"</span>
+    waiting_for_input = <span style="color:#9ad2a8">"waiting_for_input"</span>
+    error = <span style="color:#9ad2a8">"error"</span>
+    timeout = <span style="color:#9ad2a8">"timeout"</span>
+    interrupted = <span style="color:#9ad2a8">"interrupted"</span></pre>
+    <p>对外还暴露一层「线程执行状态」映射（<code>queued / running / completed / failed / waiting / stopped</code>），由 <code>LatestRunStatus.execution_status()</code> 把 7 个 run 状态折叠成前端可用的 6 个展示态。这种「内部细、外部粗」的映射是刻意设计：<code>success</code> 且带 <code>model_stream_interrupted</code> 会被判为 <code>failed</code>，带输入请求则判为 <code>waiting</code>。<a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/schemas.py#L49">schemas.py:49</a></p>
+
+    <h4>四道关卡</h4>
+    <table>
+      <thead><tr><th>关卡</th><th>实现</th><th>约束</th></tr></thead>
+      <tbody>
+        <tr><td>线程单一写者</td><td><code>RunManager.reserve_thread_operation()</code> / <code>services.reserve_checkpoint_write()</code></td><td>run、检查点写、产物写、分支、删除共用一个持久唯一约束；<em>不要另造锁</em></td></tr>
+        <tr><td>启动屏障</td><td><code>RunManager.try_start()</code></td><td>pending → running 的抢占点，失败即不执行</td></tr>
+        <tr><td>租约与恢复</td><td><code>run_ownership</code>：lease_seconds / grace_seconds / heartbeat</td><td>只有持有租约的 worker 能提交终态；过期后由 peer 回收孤儿 run</td></tr>
+        <tr><td>终态提交</td><td><code>set_status_if_not_cancelled()</code>（CAS）</td><td>取消与完成竞争时以 CAS 结果为准，避免覆盖</td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1183">manager.py:1183 create</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1486">manager.py:1486 try_start</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1871">manager.py:1871 CAS finalize</a>
+      <a class="ev" href="../../backend/app/gateway/AGENTS.md">gateway/AGENTS.md「One writer per thread」</a>
+      <a class="ev" href="../../config.example.yaml#L3352">config.example.yaml:3352 run_ownership</a>
+    </div>
+
+    <h4>断连策略是一个显式枚举</h4>
+    <p><code>DisconnectMode</code> 只有两个值：<code>cancel</code> 与 <code>continue</code>。IM 通道默认取 <code>continue</code>（用户关掉聊天窗口也把活干完），Web 端默认可取消。<a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/schemas.py#L71">schemas.py:71</a></p>
+    <div class="box warn">
+      <p class="h"><span class="tag">注意</span><code>/wait</code> 与「最新检查点」不是同一件事</p>
+      <p>在一个被复用的 run 上调用 <code>/wait</code>，返回的是该 run 的持久状态；线程最新检查点可能属于<em>另一次</em> run。把两者等同会让前端显示错位的消息。<a class="ev" href="../../backend/app/gateway/AGENTS.md">gateway/AGENTS.md</a></p>
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section id="s5">
+    <h2><span class="num">05</span>Agent 装配与中间件链</h2>
+    <p class="lede">这是整个系统的行为中枢：一个图、一条链、一份装配描述符。</p>
+
+    <h3>5.1 两个装配入口，用途不同</h3>
+    <table>
+      <thead><tr><th>入口</th><th>返回</th><th>谁用</th><th>关键点</th></tr></thead>
+      <tbody>
+        <tr><td><code>make_lead_agent(config)</code></td><td>裸编译图</td><td>LangGraph Server ABI（<code>langgraph.json</code>）</td><td>签名与返回类型不能改</td></tr>
+        <tr><td><code>assemble_lead_agent(config)</code></td><td>图 + 装配描述符 + 生效模型</td><td>Gateway run worker</td><td>额外做检查点模式冻结</td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L950">agent.py:950</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L955">agent.py:955</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/AGENTS.md">agents/AGENTS.md</a>
+    </div>
+    <p>装配描述符（assembly descriptor）值得单独理解：它把「这次到底装配了什么」变成可观测事实——模型、提示词哈希、工具清单与描述哈希、中间件顺序、生效策略。只有在真的注册了观察者时才构建，避免为空观测付哈希成本。<a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L1031">agent.py:1031</a></p>
+
+    <h3>5.2 中间件链的真实结构</h3>
+    <p>代码把链路分成三段构建，顺序即语义：</p>
+    <div class="layer">
+      <p class="lt">Layer 1 · 外层 model 包装（外 → 内）</p>
+      <div class="chain">
+        <span class="core">InputSanitization</span>
+        <span>KnowledgeScope</span>
+        <span>ToolOutputBudget</span>
+        <span>ToolResultSanitization</span>
+        <span class="opt">PII Redaction（按配置）</span>
+      </div>
+    </div>
+    <div class="layer">
+      <p class="lt">Layer 2 · before_agent 线程钩子</p>
+      <div class="chain">
+        <span class="core">ThreadData</span>
+        <span class="opt">Uploads（lead 专用）</span>
+        <span class="core">Sandbox</span>
+      </div>
+    </div>
+    <div class="layer">
+      <p class="lt">Layer 3 · tail 追加式包装（含工具调用包装）</p>
+      <div class="chain">
+        <span>DanglingToolCall</span>
+        <span class="core">LLMErrorHandling</span>
+        <span class="opt">ToolReceipt</span>
+        <span class="opt">ArtifactResolution</span>
+        <span class="opt">Guardrail(授权)</span>
+        <span class="opt">Guardrail(外部策略)</span>
+        <span>…审计 / 读前写 / 工具进度 / 产物捕获</span>
+      </div>
+    </div>
+    <div class="layer">
+      <p class="lt">Lead 专属部分（在共享基座之后追加）</p>
+      <div class="chain">
+        <span>DynamicContext</span>
+        <span>SkillActivation</span>
+        <span class="opt">DeferredToolPromotionAudit</span>
+        <span>DurableContext</span>
+        <span class="opt">Summarization</span>
+        <span class="opt">TodoList</span>
+        <span class="opt">TokenUsage</span>
+        <span>Title</span>
+        <span class="opt">Memory</span>
+        <span class="opt">ViewImage</span>
+        <span class="opt">ComputerObservation</span>
+        <span class="opt">MCP routing</span>
+        <span class="opt">DeferredToolFilter</span>
+        <span class="opt">ContextUsage</span>
+        <span>SystemMessageCoalescing</span>
+        <span class="opt">LoopDetection</span>
+        <span class="opt">SubagentLimit</span>
+      </div>
+    </div>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/tool_error_handling_middleware.py#L463">tool_error_handling_middleware.py:463-496</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L586">agent.py:586-754</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L1419">agent.py:1419 create_agent</a>
+    </div>
+
+    <div class="box rule">
+      <p class="h"><span class="tag">原则</span>顺序就是行为</p>
+      <ul>
+        <li>第一个中间件是最外层包装，净化必须最外，才能保证内层（包括模型重试）看到的是净化后的消息。</li>
+        <li>工具包装是嵌套的：回执包住授权与审计，所以「被拒绝的调用也有回执」；进度跟踪包住错误处理，所以它看到的是处理后的结果。</li>
+        <li>模型重试会重新执行内层包装；重试期间把排队的提示取走却不放回，会让重试发出「没有提示」的请求。</li>
+      </ul>
+      <p>以上三条均有明文规定。<a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/AGENTS.md#L23">middlewares/AGENTS.md:23</a></p>
+    </div>
+
+    <h3>5.3 文档与代码的落差（需要团队正视）</h3>
+    <p>顶层架构文档用 8 条描述这条链（ThreadData → Uploads → Sandbox → Summarization → Title → TodoList → ViewImage → Clarification）<a class="ev" href="../../docs/ARCHITECTURE.md#L78">docs/ARCHITECTURE.md:78</a>，而后端自己的文档写的是 8 条另一组顺序：</p>
+    <table>
+      <thead><tr><th>来源</th><th>描述</th><th>与代码的关系</th></tr></thead>
+      <tbody>
+        <tr><td><code>docs/ARCHITECTURE.md</code></td><td>8 条「概念链」</td><td>概念近似；未体现净化、预算、回执、授权、压缩等层</td></tr>
+        <tr><td><code>backend/docs/ARCHITECTURE.md</code></td><td>8 条另一顺序（含 ClarificationMiddleware）</td><td>概念近似；与代码顺序不同</td></tr>
+        <tr><td>代码</td><td>共享基座 + lead 专属，约 30 项</td><td>唯一事实来源</td></tr>
+      </tbody>
+    </table>
+    <div class="box risk">
+      <p class="h"><span class="tag">风险</span>按文档改代码会低估影响面</p>
+      <p>文档没有列出 <code>InputSanitizationMiddleware</code>、<code>ToolOutputBudgetMiddleware</code>、<code>DurableContextMiddleware</code>、<code>SystemMessageCoalescingMiddleware</code> 等关键层。若新人依文档判断「只在 Summarization 前插入一层」，很可能破坏净化或预算不变量。建议把「中间件顺序快照」纳入测试（仓库已有 <code>extensions/ordering.py</code> 的序不变量校验可作为落点）。<a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L72">extensions/AGENTS.md:72</a></p>
+    </div>
+
+    <h3>5.4 工具、状态、子代理</h3>
+    <table>
+      <thead><tr><th>对象</th><th>位置</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td>工具聚合</td><td><code>deerflow/tools/tools.py:163 get_available_tools()</code></td><td>内置 + 配置工具 + MCP 三源合并</td></tr>
+        <tr><td>内置工具</td><td><code>tools/builtins/</code>（15 个模块）</td><td>present_file、ask_clarification、view_image、task、batch_task、setup_agent、tool_search、review_skill_package 等</td></tr>
+        <tr><td>线程状态</td><td><code>ThreadState(AgentState)</code></td><td>扩展 sandbox、artifacts、thread_data、title、todos、viewed_images</td></tr>
+        <tr><td>子代理</td><td><code>subagents/executor.py</code>、<code>builtins/{general_purpose,bash_agent}</code></td><td>后台委派；服务端 <code>execution_id</code> 与 provider <code>tool_call_id</code> 分离</td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/tools/tools.py#L163">tools.py:163</a>
+      <a class="ev" href="../../backend/docs/ARCHITECTURE.md#L151">backend/docs/ARCHITECTURE.md:151</a>
+      <a class="ev" href="../../docs/ARCHITECTURE.md#L154">docs/ARCHITECTURE.md:154</a>
+    </div>
+
+    <div class="box rule">
+      <p class="h"><span class="tag">原则</span>提示词的信任分层</p>
+      <p>框架权威只走 system 通道；任何用户或模型可以影响的文本走净化后的 HumanMessage 数据通道。<strong>不做字符串插值和标签转义就算安全</strong>——自然语言指令无法靠转义中和。<a class="ev" href="../../backend/packages/harness/deerflow/agents/AGENTS.md">agents/AGENTS.md「Prompt trust」</a> 这解释了为什么 <code>InputSanitizationMiddleware</code> 必须是第一层。</p>
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section id="s6">
+    <h2><span class="num">06</span>状态、持久化与检查点</h2>
+    <p class="lede">三个存储面（业务库、检查点、run 事件）+ 一个文件面（线程目录）。分清它们，才能判断「数据丢不丢」。</p>
+
+    <h3>6.1 存储面总览</h3>
+    <table>
+      <thead><tr><th>存储面</th><th>配置项</th><th>默认</th><th>生产建议</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td>业务库（SQLAlchemy 2.x async）</td><td><code>database.backend</code></td><td><code>sqlite</code>，<code>.deer-flow/data</code></td><td><code>postgres</code></td><td><a class="ev" href="../../config.example.yaml#L3077">config.example.yaml:3077</a></td></tr>
+        <tr><td>检查点</td><td><code>database.checkpoint_channel_mode</code></td><td><code>full</code></td><td>按消息体积决定 full/delta</td><td><a class="ev" href="../../config.example.yaml#L3101">config.example.yaml:3101</a></td></tr>
+        <tr><td>run 事件</td><td><code>run_events.backend</code></td><td><code>memory</code></td><td><code>db</code></td><td><a class="ev" href="../../config.example.yaml#L3151">config.example.yaml:3151</a></td></tr>
+        <tr><td>流桥</td><td><code>stream_bridge.type</code></td><td><code>memory</code></td><td><code>redis</code>（Docker 自动）</td><td><a class="ev" href="../../config.example.yaml#L3362">config.example.yaml:3362</a></td></tr>
+        <tr><td>线程文件</td><td><code>runtime_home()</code></td><td>项目内运行目录</td><td>持久卷</td><td><a class="ev" href="../../backend/packages/harness/deerflow/config/paths.py#L57">paths.py:57</a></td></tr>
+      </tbody>
+    </table>
+
+    <h3>6.2 检查点：三种后端 + 一种进程级冻结</h3>
+    <p>检查点实现有 <code>memory / sqlite / postgres</code> 三种，由 <code>CheckpointerConfig</code> 决定；旧配置 <code>checkpointer:</code> 优先，否则从 <code>database:</code> 派生。<a class="ev" href="../../backend/packages/harness/deerflow/runtime/checkpointer/provider.py">runtime/checkpointer/provider.py</a></p>
+    <p>更关键的是通道模式：<code>full</code> 保存完整消息，<code>delta</code> 用 DeltaChannel 只存增量，并通过 <code>snapshot_frequency</code>（默认 10）周期性落全量快照。<strong>该模式在进程生命周期内冻结</strong>，伪造 configurable 键或改配置都无法在运行期切换，模式不一致直接抛错。<a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L977">agent.py:977</a><a class="ev" href="../../backend/packages/harness/deerflow/runtime/checkpoint_mode.py#L39">checkpoint_mode.py:39</a></p>
+    <div class="box rule">
+      <p class="h"><span class="tag">为什么</span>冻结是为了防「配置驱动的事故」</p>
+      <p>通道模式被编译进每个图的通道表（channel table）。若允许运行期切换，一个伪造的请求键就能改变检查点语义，让同一线程的旧状态无法读取。因此代码选择 fail-closed：模式不一致就拒绝，而不是「尽力兼容」。</p>
+    </div>
+
+    <h3>6.3 数据模型的组织方式</h3>
+    <p><code>persistence/</code> 不是一个大 repo 文件，而是<strong>按领域分 30 个子目录</strong>，每个领域内自带 <code>model.py</code>（ORM 表）与 <code>sql.py</code>（仓储实现），根目录放引擎、基类、启动引导与 PostgreSQL schema 支持。<a class="ev" href="../../backend/packages/harness/deerflow/persistence/">persistence/</a></p>
+    <p>迁移由 Alembic 承担，<code>versions/</code> 下 71 个脚本，启动时自动 <code>upgrade head</code>（没有独立的 <code>make migrate</code> 命令）；新增 schema 走 <code>make migrate-rev MSG="..."</code>。<a class="ev" href="../../backend/Makefile#L112">backend/Makefile:112</a></p>
+    <p>SQLite 不只是一个「开发替身」：引擎初始化会显式打开 WAL、<code>synchronous=NORMAL</code>、外键与 <code>busy_timeout=30000</code>，迁移也用 <code>BEGIN IMMEDIATE</code> 保住写者。<a class="ev" href="../../backend/packages/harness/deerflow/persistence/engine.py#L230">engine.py:230</a><a class="ev" href="../../backend/packages/harness/deerflow/persistence/migrations/env.py#L116">migrations/env.py:116</a></p>
+
+    <h3>6.4 线程数据目录与虚拟路径</h3>
+    <pre><span class="c"># 物理 → 虚拟映射（backend/docs/ARCHITECTURE.md:200）</span>
+backend/.deer-flow/threads/{thread_id}/user-data/workspace  →  /mnt/user-data/workspace
+backend/.deer-flow/threads/{thread_id}/user-data/uploads    →  /mnt/user-data/uploads
+backend/.deer-flow/threads/{thread_id}/user-data/outputs    →  /mnt/user-data/outputs
+skills/                                                     →  /mnt/skills</pre>
+    <p>线程 ID 会被用作路径，所以先校验再拼接；大小写敏感的 ID 用 <code>~</code> 前缀做十六进制编码，避免文件系统大小写折叠造成串目录。<a class="ev" href="../../backend/packages/harness/deerflow/config/paths.py#L67">paths.py:67</a></p>
+
+    <h3>6.5 「多实例」是一道启动门禁，不是性能选项</h3>
+    <p>当 <code>GATEWAY_WORKERS &gt; 1</code> 或声明 <code>deployment.multi_instance: true</code> 时，Gateway 启动前会校验一整套前提，缺一即拒绝启动：</p>
+    <ul>
+      <li><code>database.backend: postgres</code></li>
+      <li><code>run_events.backend: db</code></li>
+      <li><code>run_ownership.heartbeat_enabled: true</code></li>
+      <li>Redis 流桥（跨进程）</li>
+      <li>启用调度器时必须 <code>scheduler.multi_instance: true</code></li>
+      <li>显式声明内存版沙箱归属、进程内浏览器工具等都会被拒</li>
+    </ul>
+    <div class="evs">
+      <a class="ev" href="../../backend/app/gateway/deps.py#L160">deps.py:160 _enforce_postgres_for_multi_worker</a>
+      <a class="ev" href="../../config.example.yaml#L3327">config.example.yaml:3327</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/config/deployment_config.py#L34">deployment_config.py:34</a>
+      <a class="ev" href="../../docker/docker-compose.yaml#L127">docker-compose.yaml:127 注释</a>
+    </div>
+    <div class="box warn">
+      <p class="h"><span class="tag">陷阱</span>K8s 多副本会被「单 worker 假象」骗过</p>
+      <p><code>GATEWAY_WORKERS</code> 只统计一个进程树里的 uvicorn worker。一个 <code>replicas: 3</code> 的 Deployment 每个 Pod 都只有 1 个 worker，门禁不会触发——直到每个 Pod 的启动孤儿回收把别人的活 run 当成崩溃。因此引入了 <code>DEER_FLOW_MULTI_INSTANCE</code> / <code>deployment.multi_instance</code> 这个显式声明。<a class="ev" href="../../backend/packages/harness/deerflow/config/deployment_config.py#L1">deployment_config.py:1-14</a></p>
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section id="s7">
+    <h2><span class="num">07</span>流式链路与前后端契约</h2>
+    <p class="lede">SSE 不是「把 token 转出去」这么简单：它有缓冲、有 gap 语义、有断线重放的游标。</p>
+
+    <h3>7.1 两条桥，一个接口</h3>
+    <table>
+      <thead><tr><th>实现</th><th>跨进程</th><th>适用</th><th>失效行为</th></tr></thead>
+      <tbody>
+        <tr><td><code>MemoryStreamBridge</code></td><td><span class="pill no">否</span></td><td>单进程开发</td><td>进程内事件日志，重启即失</td></tr>
+        <tr><td><code>RedisStreamBridge</code></td><td><span class="pill ok">是</span></td><td>Docker / 多 worker</td><td><strong>fail-hard</strong>：Redis 宕机当前 run 失败，无自动回退到内存桥</td></tr>
+      </tbody>
+    </table>
+    <p>选择逻辑在工厂里：配置 <code>stream_bridge.type</code> 优先；若存在环境变量 <code>DEER_FLOW_STREAM_BRIDGE_REDIS_URL</code> 则强制走 Redis——这就是为什么 Docker Compose 无需写配置段也会用 Redis。<a class="ev" href="../../backend/packages/harness/deerflow/runtime/stream_bridge/async_provider.py#L29">async_provider.py:29</a><a class="ev" href="../../backend/packages/harness/deerflow/config/stream_bridge_config.py#L18">stream_bridge_config.py:18</a></p>
+
+    <h3>7.2 gap 与重放：不要误读成「结束」</h3>
+    <ul>
+      <li>桥只保留有界缓冲（<code>queue_maxsize</code> 默认 256 条）。客户端请求比缓冲更老的游标时，收到 <code>gap</code> 事件，run 继续运行。</li>
+      <li>重连游标是<strong>不可信输入</strong>，格式非法必须拒绝。</li>
+      <li>Redis 的 END 标记是单条 Lua 事务：校验 producer token、检测 END、追加，三者不可分。</li>
+      <li>子图命名空间必须保留：只认根命名空间的 SDK 消费者会忽略带命名空间的事件帧。</li>
+    </ul>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/runtime/AGENTS.md#L18">runtime/AGENTS.md:18-32</a>
+      <a class="ev" href="../../backend/app/gateway/AGENTS.md">gateway/AGENTS.md「Stream gaps」</a>
+    </div>
+
+    <h3>7.3 前端如何接这条流</h3>
+    <p>技术栈：Next.js 16、React 19、TypeScript 5.8、LangGraph SDK ^1.5.3、TanStack Query ^5.90。<a class="ev" href="../../frontend/package.json#L37">package.json:37</a><a class="ev" href="../../frontend/package.json#L83">package.json:83</a></p>
+    <p>连接策略是「默认同源、必要时直连」：<code>NEXT_PUBLIC_LANGGRAPH_BASE_URL</code> 与 <code>NEXT_PUBLIC_BACKEND_BASE_URL</code> 在标准 <code>make dev</code>/Docker 流程下应<strong>留空</strong>，由 nginx 的 <code>/api/langgraph</code> 重写承接；显式设置才表示绕过 nginx 直连 Gateway，此时客户端会自动附加会话 cookie 与 CSRF token。<a class="ev" href="../../frontend/AGENTS.md">frontend/AGENTS.md「Environment」</a><a class="ev" href="../../frontend/src/core/api/api-client.ts#L27">core/api/api-client.ts:27</a></p>
+    <p>事件归一化的关键点：<code>updates</code> 帧只合并渲染字段（title、artifacts、todos、goal 等）而<strong>显式排除 messages</strong>，消息流由独立通道处理，避免全量状态反复重传。<a class="ev" href="../../frontend/src/core/threads/stream-state.ts#L99">core/threads/stream-state.ts:99</a></p>
+
+    <h3>7.4 跨组件契约有专门目录</h3>
+    <p><code>contracts/</code> 存放前后端与各通道共享的 JSON 契约，例如 run 事件流、子代理状态、定时任务错误码、slash 技能、线程来源与目标。这类文件是「改动必须同步」的信号点：事件生产者、<code>deerflow/constants.py</code>、事件目录与契约文件要一起改。<a class="ev" href="../../contracts/run_event_stream_contract.json">contracts/run_event_stream_contract.json</a><a class="ev" href="../../backend/app/gateway/AGENTS.md">gateway/AGENTS.md「Run event contract」</a></p>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section id="s8">
+    <h2><span class="num">08</span>配置与扩展的权限分层</h2>
+    <p class="lede">这是全仓最容易被误用的一节：<strong>两份配置，两种权限，一条红线</strong>。</p>
+
+    <h3>8.1 两份配置的分工</h3>
+    <table>
+      <thead><tr><th>文件</th><th>所有者</th><th>内容</th><th>能否由 API 写入</th><th>加载时机</th></tr></thead>
+      <tbody>
+        <tr><td><code>config.yaml</code></td><td>运维</td><td>模型、工具、沙箱、压缩、记忆、数据库、调度、鉴权策略、<code>plugins:</code></td><td><span class="pill no">否</span></td><td>每次读取按签名重载；<code>plugins</code> 仅启动加载</td></tr>
+        <tr><td><code>extensions_config.json</code></td><td>Gateway</td><td><code>mcpServers</code>、<code>mcpInterceptors</code>、<code>skills</code>、<code>middlewares</code></td><td><span class="pill ok">是</span></td><td>按内容签名重载</td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/config/app_config.py#L250">app_config.py:250 plugins 字段说明</a>
+      <a class="ev" href="../../extensions_config.example.json">extensions_config.example.json</a>
+      <a class="ev" href="../../backend/packages/harness/deerflow/config/AGENTS.md#L33">config/AGENTS.md:33</a>
+    </div>
+    <div class="box rule">
+      <p class="h"><span class="tag">红线</span>为什么 <code>plugins:</code> 不能进 API 可写文件</p>
+      <p>加载扩展 = <code>import</code> 代码，代码以 Gateway 进程权限运行且不加沙箱。因此 <code>plugins:</code> 只在 <code>config.yaml</code>、只启动时读、无在线写 API；扩展管理器的任何变更都要求重启 Gateway。同理 <code>middlewares:</code> 也不能由 API 写。<a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L27">extensions/AGENTS.md:27</a><a class="ev" href="../../backend/packages/harness/deerflow/config/AGENTS.md">config/AGENTS.md「Runtime writes」</a></p>
+    </div>
+
+    <h3>8.2 热重载的边界</h3>
+    <p>配置不是启动时快照：<code>get_app_config()</code> 每次请求都会 stat + hash 两份文件，变化即重载，失败的加载保留上一份可用版本。但有一批「仅启动」字段被登记在 <code>reload_boundary.py::STARTUP_ONLY_FIELDS</code>，字段描述以 <code>startup-only:</code> 开头，改它们必须重启。<a class="ev" href="../../backend/packages/harness/deerflow/config/AGENTS.md#L33">config/AGENTS.md:33</a></p>
+    <p>另一个容易被忽略的规则：<strong>正在运行的 run 保留自己的配置快照</strong>，改模型或 agent 设置不会改变进行中的 run——这让「配置一致性」与「运行可复现」同时成立。</p>
+
+    <h3>8.3 扩展能贡献什么</h3>
+    <table>
+      <thead><tr><th>贡献类型</th><th>说明</th><th>隔离/失败语义</th></tr></thead>
+      <tbody>
+        <tr><td>中间件</td><td>声明语义放置点，由宿主统一合成并校验序不变量</td><td>被 <code>IsolatedMiddleware</code> 包裹：扩展失败不使 run 失败</td></tr>
+        <tr><td>生命周期观察者</td><td>观测装配、run 事件等</td><td>按观察者单独兜底</td></tr>
+        <tr><td>Gateway 路由 / 服务</td><td>全栈插件可挂自己的 HTTP 与后台服务</td><td>需过鉴权；浏览器字段走白名单，插件脚本按内容哈希下发</td></tr>
+        <tr><td>Agent run 控制</td><td><code>AgentRuns</code> 句柄</td><td>句柄按插件命名空间绑定、权限封顶、关闭前吊销；<em>不给</em>全局 <code>RunManager</code></td></tr>
+      </tbody>
+    </table>
+    <div class="evs">
+      <a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L72">extensions/AGENTS.md:72-104</a>
+      <a class="ev" href="../../backend/packages/extension-api/deerflow_extension_api/agent_runs.py">extension-api/agent_runs.py</a>
+    </div>
+
+    <h3>8.4 配置版本与发布一致性</h3>
+    <p>配置模板自带 <code>config_version: 70</code>，新增或重命名字段需同步升版；根目录 <code>make config-upgrade</code>、<code>make test-config-version</code> 提供升级与校验入口。<a class="ev" href="../../config.example.yaml#L23">config.example.yaml:23</a><a class="ev" href="../../Makefile#L92">Makefile:92</a></p>
+    <p>版本号四处必须一致（<code>backend/pyproject.toml</code>、<code>harness/pyproject.toml</code>、<code>frontend/package.json</code>、Helm 的 <code>version</code> 与 <code>appVersion</code>），由 <code>scripts/verify_versions.sh</code> 在打 tag 时校验，漂移会阻断发布。<a class="ev" href="../../deploy/helm/deer-flow/Chart.yaml#L5">Chart.yaml:5</a><a class="ev" href="../../AGENTS.md">AGENTS.md</a></p>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section id="s9">
+    <h2><span class="num">09</span>安全模型与上线清单</h2>
+    <p class="lede">这一节面向「上线决策」：默认姿势是什么、哪些开关必须改、依据在哪里。</p>
+
+    <h3>9.1 默认姿势（逐项核对）</h3>
+    <table>
+      <thead><tr><th>维度</th><th>默认值</th><th>含义</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td>入口绑定</td><td><code>127.0.0.1:2026</code></td><td>仅本机可访问</td><td><a class="ev" href="../../docker/docker-compose.yaml#L67">docker-compose.yaml:67</a></td></tr>
+        <tr><td>认证</td><td><span class="pill ok">开启</span></td><td>非公开路径要求会话 cookie → JWT 校验</td><td><a class="ev" href="../../backend/app/gateway/auth_middleware.py#L75">auth_middleware.py:75</a></td></tr>
+        <tr><td>认证绕过</td><td>需 <code>DEER_FLOW_AUTH_DISABLED=1</code> 且非生产环境</td><td>显式设置 <code>DEER_FLOW_ENV=production</code> 后该开关失效</td><td><a class="ev" href="../../backend/packages/harness/deerflow/config/deployment_config.py#L126">deployment_config.py:126</a></td></tr>
+        <tr><td>沙箱</td><td><code>LocalSandboxProvider</code></td><td>直接在本机执行，无容器隔离</td><td><a class="ev" href="../../config.example.yaml#L1872">config.example.yaml:1872</a></td></tr>
+        <tr><td>工具审批（HITL）</td><td><code>enabled: false</code></td><td>模型可直接调用工具，不逐次确认</td><td><a class="ev" href="../../config.example.yaml#L2373">config.example.yaml:2373</a></td></tr>
+        <tr><td>执行期授权</td><td><code>authorization.enabled: false</code></td><td>不启用 Guardrail 授权中间件</td><td><a class="ev" href="../../config.example.yaml#L3849">config.example.yaml:3849</a></td></tr>
+        <tr><td>调度器</td><td><code>scheduler.enabled: false</code></td><td>不自动跑定时任务</td><td><a class="ev" href="../../config.example.yaml#L3241">config.example.yaml:3241</a></td></tr>
+        <tr><td>PII 脱敏</td><td>按配置关闭</td><td>开启后插入为最内层 Layer-1 包装</td><td><a class="ev" href="../../config.example.yaml#L1671">config.example.yaml:1671</a></td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.2 run context 信任边界（最容易被忽视的攻击面）</h3>
+    <p>run context 有两个客户端可写入口：<code>body.context</code> 与自由格式的 <code>body.config</code>。Gateway 的处理方式是「双路清洗」：</p>
+    <ol>
+      <li>定义内部专用键集合：<code>interaction_mode</code>、<code>non_interactive</code>（<code>services.py:1274</code>）、<code>disable_clarification</code>、<code>channel_name</code>（<code>:1334</code>）、以及服务端自有键（<code>:1286</code>，含 <code>github_token</code> 这类已废弃字段）。</li>
+      <li>合并为一个总集 <code>_INTERNAL_ONLY_CONTEXT_KEYS</code>（<code>:1349</code>）。</li>
+      <li><code>strip_internal_context_keys()</code> 在配置装配完成后，从 <code>context</code> 与 <code>configurable</code> <strong>两个 section 都清除</strong>（<code>:1352</code>），因为 <code>build_run_config</code> 会原样复制客户端提供的两个 section。</li>
+      <li>只有内部认证调用者（调度器、IM/Webhook 通道策略）才被允许携带这些键。</li>
+    </ol>
+    <div class="box warn">
+      <p class="h"><span class="tag">为什么重要</span><code>disable_clarification</code> 不是「温和版 non_interactive」</p>
+      <p>代码注释写得很清楚：它会让澄清中间件对所有澄清（包括风险确认）回答「继续、不询问」，而沙箱中间件把两者视为同一个非交互信号。因此接受客户端传入它，等于绕过 <code>non_interactive</code> 门禁的全部意义。<a class="ev" href="../../backend/app/gateway/services.py#L1343">services.py:1343</a></p>
+    </div>
+
+    <h3>9.3 另外三条容易踩的线</h3>
+    <ul>
+      <li><strong>外部消息角色注入</strong>：run 请求与手动 thread state 更新会拒绝客户端提供的 <code>system</code>/<code>developer</code> 消息（400），会话或 PAT 认证不代表拥有系统提示词权威。<a class="ev" href="../../docs/guide/security.md">docs/guide/security.md「External Chat Message Roles」</a></li>
+      <li><strong>管理员 ≈ 代码执行</strong>：管理员可注册 stdio MCP 服务器（默认白名单 <code>npx</code>/<code>uvx</code>），这属于纵深防御而非边界，必须按「可执行主机代码」授权。<a class="ev" href="../../docs/guide/security.md">docs/guide/security.md「Gateway Admin」</a></li>
+      <li><strong>反代终止 TLS 时的协议头</strong>：nginx 会保留上游 <code>X-Forwarded-Proto</code>，否则 Gateway 把 HTTPS 当 HTTP，登录 POST 被 403 拒绝、cookie 丢 Secure 标志。<a class="ev" href="../../docker/nginx/nginx.conf#L43">nginx.conf:43</a></li>
+    </ul>
+
+    <h3>9.4 上线前安全清单（10 条，可直接当验收单）</h3>
+    <table>
+      <thead><tr><th>#</th><th>检查项</th><th>通过标准</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>入口暴露面</td><td>只有 nginx 2026 对外；<code>BIND_HOST</code> 保持 127.0.0.1，或前置 TLS + 强认证反代</td><td>nginx.conf / security.md</td></tr>
+        <tr><td>2</td><td>首启管理员</td><td>实例可达前完成 <code>/setup</code>，避免空库被抢注</td><td>security.md「Deployment Defaults」</td></tr>
+        <tr><td>3</td><td>生产环境标识</td><td>设置 <code>DEER_FLOW_ENV=production</code>，确保 auth-disabled 失效</td><td>deployment_config.py:126</td></tr>
+        <tr><td>4</td><td>管理员授权</td><td>按「可执行主机代码」级别审批，不与普通用户混用</td><td>security.md「Gateway Admin」</td></tr>
+        <tr><td>5</td><td>沙箱隔离</td><td>生产改用容器/远程沙箱 provider（aio、e2b、vefaas、boxlite 等）</td><td>config.example.yaml:1871</td></tr>
+        <tr><td>6</td><td>工具审批</td><td>打开 <code>hitl_approval.enabled</code> 或用 <code>allow_tools</code>/<code>always_ask_tools</code> 精确控制</td><td>config.example.yaml:2373</td></tr>
+        <tr><td>7</td><td>多实例前提</td><td>postgres + run_events.db + heartbeat + redis 流桥，四项齐全</td><td>deps.py:160</td></tr>
+        <tr><td>8</td><td>凭据管理</td><td><code>DEER_FLOW_CREDENTIALS_KEY</code> 仅由环境变量注入；轮换时新旧密钥并存</td><td>config/AGENTS.md「Secrets」</td></tr>
+        <tr><td>9</td><td>扩展来源</td><td><code>plugins:</code> 只装可信来源；每次变更后重启；不把写权限开放给租户</td><td>extensions/AGENTS.md:27</td></tr>
+        <tr><td>10</td><td>可观测与脱敏</td><td>run 事件落 DB、trace id 贯通、必要时开启 PII 脱敏</td><td>config.example.yaml:1671</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section id="s10">
+    <h2><span class="num">10</span>架构判断与风险</h2>
+    <p class="lede">标注「推断」的条目是基于代码事实的判断，不是代码断言；建议与风险按影响面排序。</p>
+
+    <h3>10.1 三条结构性判断</h3>
+    <h4>判断一：单进程假设深入骨髓，但不是缺陷，而是文档化的取舍</h4>
+    <p>内存流桥、进程内浏览器/Computer Use 会话、默认单 worker、SQLite 默认后端、调度器单实例默认——这些不是「没做完」，而是与 <code>config.example.yaml</code> 中大量注释一起构成的一套明确取舍：默认服务「单机可信部署」，多实例则需要一整套前提并接受若干能力失效（例如 IM 通道、微信扫码登录、浏览器工具保持 worker 本地）。<a class="ev" href="../../docker/docker-compose.yaml#L127">docker-compose.yaml:127</a></p>
+
+    <h4>判断二：真正的「应用层」很薄，「运行时层」很厚</h4>
+    <p>Gateway 4,170 行的 <code>services.py</code> 承担准入与编排，但 Agent 行为全部在 harness；这带来一个直接后果：<strong>新增业务能力优先做扩展或 MCP，新增运行时语义才动 harness</strong>。<a class="ev" href="../../AGENTS.md">AGENTS.md「Evaluate an extension first」</a></p>
+
+    <h4>判断三：复杂度集中在四个巨型文件</h4>
+    <table>
+      <thead><tr><th>文件</th><th>行数</th><th>为什么难</th></tr></thead>
+      <tbody>
+        <tr><td><code>agent.py</code></td><td>1,636</td><td>装配顺序、条件分支、技能/工具/授权交织</td></tr>
+        <tr><td><code>services.py</code></td><td>4,170</td><td>准入、上下文清洗、run 生命周期、扩展回调</td></tr>
+        <tr><td><code>runs/worker.py</code></td><td>4,608</td><td>流式、检查点、终态提交、证据回执</td></tr>
+        <tr><td><code>runs/manager.py</code></td><td>3,944</td><td>租约、CAS、恢复、事件</td></tr>
+      </tbody>
+    </table>
+
+    <h3>10.2 风险清单</h3>
+    <table>
+      <thead><tr><th>风险</th><th>表现</th><th>影响</th><th>缓解建议</th></tr></thead>
+      <tbody>
+        <tr><td>文档滞后于代码</td><td>架构文档 8 条中间件 vs 代码约 30 条</td><td>新人低估改动面；评审遗漏层</td><td>把中间件顺序纳入快照测试；文档标注「概念图」并链接唯一事实源</td></tr>
+        <tr><td>上游合并不可见</td><td>仅 1 个提交，无法区分上游与二开</td><td>升级上游成本不可估</td><td>建立上游基线快照与文件级 diff 流程（推断项）</td></tr>
+        <tr><td>Redis 桥 fail-hard</td><td>Redis 宕机 → 当前 run 失败，无内存回退</td><td>生产抖动直接表现为用户侧失败</td><td>Redis HA / 重启策略；把「无回退」写进 SLO 与告警</td></tr>
+        <tr><td>默认无沙箱隔离</td><td>LocalSandboxProvider 直接执行</td><td>一旦入口暴露即是主机命令执行</td><td>上线清单第 1、5 条必须同时满足</td></tr>
+        <tr><td>审批与授权默认关闭</td><td>模型可直接调用写文件、bash 等工具</td><td>误操作与提示词注入后果放大</td><td>按场景打开 HITL 或限制 <code>allow_tools</code></td></tr>
+        <tr><td>多实例能力降级</td><td>IM 通道、浏览器工具是 worker 本地</td><td>扩副本后功能不完整</td><td>多副本时明确功能白名单，或保持单 worker + 垂直扩容</td></tr>
+        <tr><td>配置面过大</td><td>54 个顶层段、大量互斥开关</td><td>配置错误难发现</td><td>用 <code>config_version</code> 升级流程 + 启动校验；关键组合加测试</td></tr>
+      </tbody>
+    </table>
+
+    <h3>10.3 如果让我给三条治理建议</h3>
+    <ol>
+      <li><strong>固定「行为事实源」</strong>：中间件顺序、run 状态机、run context 键集合三处，各建一份测试断言 + 文档自动生成的清单，避免文档与代码继续分叉。</li>
+      <li><strong>把上线清单产品化</strong>：本文第 9.4 节的 10 条，多数已经能在代码里读出来（配置默认值 + 启动门禁），可以做成一个 <code>make preflight</code> 的检查脚本，比人工核对可靠。</li>
+      <li><strong>明确扩展边界的所有权</strong>：<code>extension-api</code> 版本与主仓解耦，需要一条书面规则说明「什么改动必须升它的版本」，否则外部扩展作者会用主仓版本判断兼容性。</li>
+    </ol>
+    <div class="box infer">
+      <p class="h"><span class="tag">推断</span>关于团队二开的现状</p>
+      <p>从配置模板中出现大量中文关键词（如 MCP 路由的 <code>订单</code>、<code>查库</code>）可以看出，仓库已经在为中文业务场景做适配；但这属于配置示例层面，<strong>核心运行时代码是否被团队改动、改了多少，单靠本仓库无法判断</strong>，需与上游做文件级比对。</p>
+    </div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section id="s11">
+    <h2><span class="num">11</span>阅读路径</h2>
+    <p class="lede">按角色给最短路径，避免从 24 万行里随机漫步。</p>
+
+    <div class="card">
+      <h4>路径 A · 新同学 3 小时建立全局观</h4>
+      <ol>
+        <li><a href="../../docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>（读第 1–6 节，跳过 Projects 长段）</li>
+        <li><a href="../../backend/docs/ARCHITECTURE.md">backend/docs/ARCHITECTURE.md</a>（服务、状态、沙箱、工具四张图）</li>
+        <li><a href="../../backend/AGENTS.md">backend/AGENTS.md</a> + <a href="../../frontend/AGENTS.md">frontend/AGENTS.md</a>（约束与验证命令）</li>
+        <li>跑通 <code>make config &amp;&amp; make install &amp;&amp; make dev</code>，打开 <code>localhost:2026</code></li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h4>路径 B · 要改 Agent 行为</h4>
+      <ol>
+        <li><a href="../../backend/packages/harness/deerflow/agents/middlewares/AGENTS.md">middlewares/AGENTS.md</a>（顺序即行为）</li>
+        <li><code>tool_error_handling_middleware.py:430-640</code>（共享基座真实顺序）</li>
+        <li><code>lead_agent/agent.py:486-760</code>（lead 专属追加）</li>
+        <li><a href="../../backend/packages/harness/deerflow/agents/AGENTS.md">agents/AGENTS.md</a>（提示词信任、状态 reducer）</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h4>路径 C · 要改 API / 准入</h4>
+      <ol>
+        <li><a href="../../backend/app/gateway/AGENTS.md">app/gateway/AGENTS.md</a>（信任边界、单写者、生命周期）</li>
+        <li><code>app/gateway/services.py:1265-1440</code>（run context 清洗）</li>
+        <li><a href="../../backend/app/gateway/routers/AGENTS.md">routers/AGENTS.md</a>（路由级规则）</li>
+        <li><a href="../../backend/docs/RUN_INTERACTION_POLICY.md">RUN_INTERACTION_POLICY.md</a>（HITL 与交互）</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h4>路径 D · 要改前端</h4>
+      <ol>
+        <li><a href="../../frontend/src/AGENTS.md">frontend/src/AGENTS.md</a>（数据流、线程、流式）</li>
+        <li><code>frontend/src/core/api/api-client.ts</code>（SDK 单例与会话注入）</li>
+        <li><code>frontend/src/core/threads/stream-state.ts</code>（事件归一化）</li>
+        <li><code>frontend/src/components/workspace/</code>（聊天工作台）</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h4>路径 E · 要上线</h4>
+      <ol>
+        <li><a href="../../docs/guide/security.md">docs/guide/security.md</a></li>
+        <li><a href="../../docs/guide/deployment.md">docs/guide/deployment.md</a> + <a href="../../docs/agent-service-topology.md">agent-service-topology.md</a></li>
+        <li><a href="../../RELEASING.md">RELEASING.md</a>（版本一致性、tag CI）</li>
+        <li>本文第 9.4 节清单 + <code>config.example.yaml</code> 对应段</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section id="s12">
+    <h2><span class="num">12</span>证据索引</h2>
+    <p class="lede">本文引用到的关键代码位置，按主题归类，便于逐条复核。</p>
+
+    <h3>12.1 入口与拓扑</h3>
+    <table>
+      <thead><tr><th>位置</th><th>支撑的结论</th></tr></thead>
+      <tbody>
+        <tr><td><a class="ev" href="../../docker/nginx/nginx.conf#L107">docker/nginx/nginx.conf:107</a></td><td><code>/api/langgraph/*</code> 重写为 <code>/api/*</code></td></tr>
+        <tr><td><a class="ev" href="../../docker/nginx/nginx.conf#L216">docker/nginx/nginx.conf:216-231</a></td><td>上传 101M、关闭请求缓冲</td></tr>
+        <tr><td><a class="ev" href="../../docker/nginx/nginx.conf#L272">docker/nginx/nginx.conf:272-307</a></td><td>两个 WebSocket 流必须先于通用正则</td></tr>
+        <tr><td><a class="ev" href="../../docker/docker-compose.yaml#L67">docker/docker-compose.yaml:67</a></td><td>唯一发布端口默认绑回环</td></tr>
+        <tr><td><a class="ev" href="../../docker/docker-compose.yaml#L141">docker/docker-compose.yaml:141</a></td><td>Gateway 容器内 0.0.0.0:8001 + worker 数</td></tr>
+        <tr><td><a class="ev" href="../../scripts/serve.sh#L564">scripts/serve.sh:564</a></td><td>本地开发绑 127.0.0.1</td></tr>
+      </tbody>
+    </table>
+
+    <h3>12.2 运行时与状态</h3>
+    <table>
+      <thead><tr><th>位置</th><th>支撑的结论</th></tr></thead>
+      <tbody>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/schemas.py#L23">runs/schemas.py:23-32</a></td><td>7 个 run 状态</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/schemas.py#L49">runs/schemas.py:49-68</a></td><td>对外 6 态映射规则</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L404">runs/manager.py:404</a></td><td><code>RunManager</code> 定义</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1486">runs/manager.py:1486</a></td><td>pending → running 启动屏障</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/manager.py#L1871">runs/manager.py:1871</a></td><td>终态 CAS，取消优先</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/runs/worker.py#L1154">runs/worker.py:1154</a></td><td><code>run_agent</code> 执行入口</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/runtime/checkpoint_mode.py#L39">runtime/checkpoint_mode.py:39</a></td><td>检查点模式进程内冻结</td></tr>
+      </tbody>
+    </table>
+
+    <h3>12.3 Agent 装配</h3>
+    <table>
+      <thead><tr><th>位置</th><th>支撑的结论</th></tr></thead>
+      <tbody>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L950">agent.py:950</a></td><td>LangGraph 入口点签名约束</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L977">agent.py:977-999</a></td><td>检查点模式优先级与冻结</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/lead_agent/agent.py#L586">agent.py:586-754</a></td><td>lead 专属中间件追加顺序</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/tool_error_handling_middleware.py#L463">tool_error_handling_middleware.py:463-496</a></td><td>三层共享基座的顺序与理由</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/agents/middlewares/tool_error_handling_middleware.py#L512">tool_error_handling_middleware.py:512-557</a></td><td>回执最外层、授权在守卫外层</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/tools/tools.py#L163">tools/tools.py:163</a></td><td>工具三源合并</td></tr>
+      </tbody>
+    </table>
+
+    <h3>12.4 配置、扩展与安全</h3>
+    <table>
+      <thead><tr><th>位置</th><th>支撑的结论</th></tr></thead>
+      <tbody>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/config/app_config.py#L250">config/app_config.py:250-260</a></td><td><code>plugins</code> 与 <code>extensions_config.json</code> 是不同的东西</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/extensions/AGENTS.md#L27">extensions/AGENTS.md:27-29</a></td><td>扩展以 Gateway 权限运行、仅启动加载</td></tr>
+        <tr><td><a class="ev" href="../../backend/app/gateway/services.py#L1274">services.py:1274</a></td><td><code>non_interactive</code>/<code>interaction_mode</code> 仅内部可用</td></tr>
+        <tr><td><a class="ev" href="../../backend/app/gateway/services.py#L1349">services.py:1349</a></td><td>内部专用键总集</td></tr>
+        <tr><td><a class="ev" href="../../backend/app/gateway/services.py#L1352">services.py:1352-1364</a></td><td><code>strip_internal_context_keys</code> 双 section 清除</td></tr>
+        <tr><td><a class="ev" href="../../backend/app/gateway/auth_middleware.py#L75">auth_middleware.py:75-93</a></td><td>严格鉴权 + 身份写入 request.state / contextvar</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/config/deployment_config.py#L126">deployment_config.py:126-128</a></td><td>auth-disabled 仅非生产生效</td></tr>
+        <tr><td><a class="ev" href="../../backend/app/gateway/deps.py#L160">app/gateway/deps.py:160</a></td><td>多 worker 启动门禁</td></tr>
+        <tr><td><a class="ev" href="../../backend/packages/harness/deerflow/config/paths.py#L57">config/paths.py:57</a></td><td>运行目录解析</td></tr>
+      </tbody>
+    </table>
+
+    <h3>12.5 统计口径</h3>
+    <p>本文所有数量均为在本仓库工作树（<code>main @ b011678</code>，工作树干净）上直接执行 <code>find</code> / <code>ls</code> / <code>wc -l</code> 得到，未包含 <code>node_modules</code>、<code>.git</code>、构建产物。前端行数只统计 <code>frontend/src</code> 下的 <code>.ts</code> 与 <code>.tsx</code>。</p>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="fi">
+    <p><strong>范围声明：</strong>本文为静态架构分析，未启动服务、未执行测试、未访问外网；所有结论来自 <code>main</code> 分支源码、配置模板与仓库文档。文中「推断」标签用于标注基于代码事实的判断性结论，不作为代码断言。</p>
+    <p>基线：<code>b011678</code> · 生成于 2026-12-24 · 文档路径 <code>docs/learn/架构设计.html</code> · 单文件离线可用，无外部依赖。</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var idx = sections.indexOf(e.target);
+      if (idx < 0) return;
+      links.forEach(function (l) { l.classList.remove('active'); });
+      links[idx].classList.add('active');
+    });
+  }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+  sections.forEach(function (s) { if (s) io.observe(s); });
+})();
+</script>
+</body>
+</html>
