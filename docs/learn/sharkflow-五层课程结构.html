@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>sharkflow 五层课程结构（讲师与出题依据）</title>
+<style>
+  :root {
+    --ink: #16181d;
+    --muted: #5b6472;
+    --line: #e3e6ec;
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --accent: #2f5fe0;
+    --accent-soft: #eef2fe;
+    --warn-soft: #fff7e8;
+    --warn-line: #f0d9a8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .wrap { display: flex; max-width: 1280px; margin: 0 auto; gap: 32px; padding: 32px 24px 96px; }
+  nav {
+    width: 236px; flex: 0 0 236px; position: sticky; top: 24px; align-self: flex-start;
+    max-height: calc(100vh - 48px); overflow-y: auto;
+    font-size: 13px; color: var(--muted);
+  }
+  nav .toc-title { font-weight: 700; color: var(--ink); letter-spacing: .04em; margin-bottom: 10px; font-size: 12px; }
+  nav a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  nav a.sub { padding-left: 20px; font-size: 12.5px; }
+  main { flex: 1 1 auto; min-width: 0; }
+  header.hero {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 32px; margin-bottom: 24px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: .01em; }
+  header.hero .sub { color: var(--muted); font-size: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip {
+    background: var(--accent-soft); color: #24439c; border-radius: 999px;
+    padding: 3px 10px; font-size: 12px; border: 1px solid #d9e2fb;
+  }
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 26px 32px; margin-bottom: 22px;
+  }
+  h2 { font-size: 20px; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 2px solid var(--accent-soft); }
+  h2 .no { color: var(--accent); font-weight: 800; margin-right: 8px; }
+  h3 { font-size: 15.5px; margin: 24px 0 8px; }
+  h4 { font-size: 14px; margin: 16px 0 6px; color: #2b3240; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12.6px; background: #f2f4f8; border: 1px solid #e6e9ef;
+    border-radius: 4px; padding: 1px 5px; color: #1f2f52; word-break: break-all;
+  }
+  pre {
+    background: #0f1420; color: #d7e0f0; border-radius: 10px; padding: 14px 16px;
+    overflow-x: auto; font-size: 12.4px; line-height: 1.6;
+  }
+  pre code { background: none; border: none; color: inherit; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.4px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f4f6fa; font-weight: 600; color: #2b3240; }
+  tbody tr:nth-child(even) { background: #fbfcfe; }
+  .note {
+    border-left: 3px solid var(--warn-line); background: var(--warn-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13.6px; margin: 14px 0;
+  }
+  .tip {
+    border-left: 3px solid #b9cdf9; background: #f4f7ff;
+    padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13.6px; margin: 14px 0;
+  }
+  .tag { font-size: 12px; color: #8a6d1f; background: #fff6dd; border: 1px solid #f0dfae; border-radius: 4px; padding: 0 5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fcfdff; }
+  .box h4 { margin-top: 0; }
+  .flow {
+    background: #0f1420; color: #cdd8ea; border-radius: 10px; padding: 16px 18px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.4px;
+    line-height: 1.75; overflow-x: auto;
+  }
+  .flow b { color: #8ec2ff; font-weight: 600; }
+  .kicker { font-size: 12px; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 8px 0 0; }
+  @media (max-width: 900px) {
+    .wrap { flex-direction: column; padding: 16px 12px 64px; }
+    nav { position: static; width: auto; flex: none; max-height: none; }
+    section, header.hero { padding: 20px 18px; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    nav { display: none; }
+    .wrap { display: block; max-width: none; padding: 0; }
+    section, header.hero { border: none; padding: 12px 0; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="toc-title">目录</div>
+  <a href="#howto">使用说明</a>
+  <a href="#overview">0. 全局分层与主链路</a>
+  <a href="#m1">1. 前端层</a>
+  <a class="sub" href="#m1-read">必读文件</a>
+  <a class="sub" href="#m1-concept">核心概念</a>
+  <a href="#m2">2. Gateway 层</a>
+  <a class="sub" href="#m2-life">run 生命周期</a>
+  <a class="sub" href="#m2-im">IM 通道</a>
+  <a href="#m3">3. 运行时层</a>
+  <a class="sub" href="#m3-chain">中间件链</a>
+  <a href="#m4">4. 模型与 Agent 层</a>
+  <a class="sub" href="#m4-sse">SSE 事件协议</a>
+  <a href="#m5">5. 平台与交付层</a>
+  <a href="#order">6. 学习顺序与依赖</a>
+  <a href="#exam">7. 考核点映射</a>
+  <a href="#capstone">8. 贯穿式主线实验</a>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="kicker">SHARKFLOW · 讲师用课程结构</div>
+  <h1>五层课程结构：从浏览器到运行时再到上线</h1>
+  <div class="sub">以仓库真实代码为准编写的授课与出题依据。每个模块包含学习目标、前置知识、必读文件、核心概念、练习、验收标准与衔接关系。</div>
+  <div class="meta">
+    <span class="chip">代码基线：commit 3739dd6（main）</span>
+    <span class="chip">只读核对，未改动任何代码或配置</span>
+    <span class="chip">Python ≥ 3.12 / Node ≥ 22</span>
+    <span class="chip">Next.js 16.4 + React 19</span>
+  </div>
+</header>
+
+<section id="howto">
+  <h2>使用说明与标注约定</h2>
+  <ul>
+    <li>本文件是<strong>结构文档</strong>，不替代源码阅读；所有结论均可回溯到仓库路径。</li>
+    <li>行号基于当前 checkout，代码变动后以<strong>符号名</strong>（函数名、类名、配置键）为准；引用格式为 <code>路径:行号</code>。</li>
+    <li>无法从代码直接确证的判断标为 <span class="tag">推断</span>，授课时应说明依据。</li>
+    <li>每个模块固定七个字段：学习目标、前置知识、必读文件、核心概念与组件、练习任务、验收标准、相邻模块衔接。出题可直接按「核心概念」与「验收标准」两条线取材。</li>
+    <li>五个模块采用同一套讲师，模块之间共享术语表；术语第一次出现处给出代码位置，后续不再重复解释。</li>
+  </ul>
+  <div class="note">
+    <strong>授课基调：</strong>先「跑起来、看得见」，再「读得懂、讲得清」，最后「改得动、部署得了」。任何模块都不以背诵文件名为目标，而以能沿一条真实请求解释清楚数据流为目标。
+  </div>
+</section>
+
+<section id="overview">
+  <h2><span class="no">0</span>全局分层与主链路</h2>
+  <p>sharkflow 是 DeerFlow 2.3.0-dev 的派生代码库，采用「可发布 harness + 不发布 Gateway + Next.js 前端 + IM 通道」的一体化结构。harness 不反向依赖 <code>app</code>，这是全仓库最强的一条边界，由 <code>backend/tests/test_harness_boundary.py</code> 在 CI 中强制（见 <code>backend/AGENTS.md</code>）。</p>
+
+  <table>
+    <thead><tr><th>层</th><th>目录</th><th>职责</th><th>主入口</th></tr></thead>
+    <tbody>
+      <tr><td>前端层</td><td><code>frontend/src</code></td><td>线程、流式渲染、工作台、产物预览、设置</td><td><code>app/layout.tsx</code>、<code>core/threads/hooks.ts</code></td></tr>
+      <tr><td>Gateway 层</td><td><code>backend/app</code></td><td>REST 与 LangGraph 兼容 API、run 生命周期、鉴权、IM 通道</td><td><code>gateway/app.py::create_app</code>（:1179）</td></tr>
+      <tr><td>运行时层</td><td><code>backend/packages/harness/deerflow</code></td><td>lead agent、中间件链、工具、沙箱、记忆、子代理、技能、MCP、持久化</td><td><code>agents/lead_agent/agent.py::make_lead_agent</code>（:950）</td></tr>
+      <tr><td>模型与 Agent 层</td><td><code>deerflow/models</code>、<code>agents/lead_agent/prompt.py</code>、<code>runtime</code></td><td>OpenAI 兼容模型接入、提示词组织、图语义、SSE 事件</td><td><code>models/factory.py::create_chat_model</code>（:621）</td></tr>
+      <tr><td>平台与交付层</td><td><code>config.yaml</code>、<code>docker/</code>、<code>deploy/helm/</code>、<code>Makefile</code></td><td>配置体系、容器编排、数据库演进、上线与可观测</td><td><code>Makefile</code>、<code>docker/docker-compose.yaml</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>一条真实请求的主链路</h3>
+  <div class="flow">浏览器 (localhost:2026)
+  └─ <b>nginx</b>  docker/nginx/nginx.conf:81 listen 2026
+       ├─ /            → frontend:3000        （Next.js）
+       └─ /api/*       → gateway:8001         （:94-95 定义 upstream，:107 起逐段 location）
+            └─ <b>FastAPI</b> app/gateway/app.py::create_app
+                 └─ POST /api/threads/{thread_id}/runs/stream
+                      threads_runs.py::stream_run (:1398)
+                        ├─ start_run_reporting_reuse(...)  建 run 记录、抢租约
+                        └─ StreamingResponse(sse_consumer(...), media_type="text/event-stream")
+                             └─ <b>runtime worker</b> runtime/runs/worker.py
+                                  └─ LangGraph graph（lead agent + 中间件链）
+                                       ├─ 模型调用 models/factory.py
+                                       ├─ 工具 sandbox / MCP / skills
+                                       └─ 事件 → EventStore / StreamBridge（memory 或 redis）
+                 ← SSE frames（values / updates / messages-tuple / custom）
+       ← <b>useThreadStream</b> frontend/src/core/threads/hooks.ts:2342 消费事件并渲染</div>
+  <p>把这张图讲透，等于把五个模块的接缝全部标出：nginx 是平台层的入口，<code>stream_run</code> 是 Gateway 与运行时的分手处，<code>sse_consumer</code> 是协议层的出口，<code>useThreadStream</code> 是前端层的入口。</p>
+</section>
+
+<section id="m1">
+  <h2><span class="no">1</span>前端层：Next.js 16 / React 19 的流式工作台</h2>
+
+  <h3>学习目标</h3>
+  <ul>
+    <li>能说清 <code>app/</code>（路由）、<code>components/workspace/</code>（UI）、<code>core/</code>（无框架逻辑）三者的职责边界，并解释为什么流式逻辑不放在组件里。</li>
+    <li>能沿 <code>useThreadStream</code> 解释一次发送消息的完整生命周期：乐观消息 → 建 run → 消费 SSE → 合并历史 → 收尾。</li>
+    <li>能解释「两套线程 ID」「流式缺口不是结束」「以服务端状态为准」三条规则分别防止什么 bug。</li>
+    <li>能定位聊天工作台的三个右侧面板（产物、浏览器、子任务）共用一个 <code>ResizablePanelGroup</code> 的实现原因。</li>
+  </ul>
+
+  <h3>前置知识</h3>
+  <ul>
+    <li>TypeScript 泛型与类型收窄；React 19 函数组件、<code>useRef</code>/<code>useEffect</code> 与「渲染期不设定时器」的约束。</li>
+    <li>Next.js App Router：Server Component 默认、客户端组件边界、<code>dynamic()</code> 懒加载。</li>
+    <li>SSE 基础；React Query（<code>useQuery</code> 分页、缓存失效）的基本用法。</li>
+    <li>不需要先读后端，但要知道「后端会发多种 stream mode」这件事，第四模块会补齐。</li>
+  </ul>
+
+  <h3 id="m1-read">必读文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>关键位置</th><th>读什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>frontend/AGENTS.md</code>、<code>frontend/src/AGENTS.md</code></td><td>全文</td><td>仓库自带的规则摘要；本模块的一半考点就写在这里，先读它再读代码效率最高</td></tr>
+      <tr><td><code>frontend/src/app/layout.tsx</code></td><td>:57 <code>metadata</code>、:62 <code>RootLayout</code></td><td>根布局刻意不读 cookie、不引入聊天样式，保证公开首页静态化</td></tr>
+      <tr><td><code>frontend/src/app/workspace/</code></td><td><code>page.tsx</code>、<code>chats/[thread_id]/</code>、<code>workspace-content.tsx</code></td><td>路由如何装配工作台；聊天页与会话列表的层级</td></tr>
+      <tr><td><code>frontend/src/components/workspace/workspace-container.tsx</code></td><td>:30 <code>WorkspaceContainer</code>、:42 <code>WorkspaceHeader</code>、:119 <code>WorkspaceBody</code></td><td>骨架布局与插槽式组合</td></tr>
+      <tr><td><code>frontend/src/components/workspace/chats/chat-box.tsx</code></td><td>:130 <code>MessageDetailsProvider</code>、:147 <code>WorkerPanelProvider</code>、:15-16 <code>ResizablePanelGroup</code></td><td>三个右侧面板共享一个可拖拽分组；面板互斥打开的协调</td></tr>
+      <tr><td><code>frontend/src/components/workspace/chats/use-thread-chat.ts</code></td><td>全文</td><td>页面级 hook 如何把会话、流、上传、审批粘在一起</td></tr>
+      <tr><td><code>frontend/src/core/threads/hooks.ts</code></td><td>:2342 <code>useThreadStream</code>、:419 <code>buildRunContext</code>、:2083 <code>STOP_THREAD_FINALIZATION_REFETCH_DELAY_MS</code>、:1817 <code>STREAM_RENDER_COALESCE_MS</code>、:4399 <code>useThreadHistory</code></td><td>流式核心：提交、上下文、停止与失效、渲染合并、历史分页</td></tr>
+      <tr><td><code>frontend/src/core/threads/stream-state.ts</code></td><td>:33 <code>hasRenderedThreadStateUpdate</code>、:109 <code>reduceThreadStateUpdates</code></td><td>把 <code>updates</code> 帧折算成可渲染状态；必须与后端 reducer 语义一致；<code>messages</code> 被刻意排除</td></tr>
+      <tr><td><code>frontend/src/core/api/api-client.ts</code></td><td>:230 <code>StreamReplayGapError</code>、:350 <code>clearReconnectRun</code>、:690 <code>getAPIClient</code></td><td>LangGraph SDK 封装、重连与断点游标、<code>onRequest</code> 会话注入</td></tr>
+      <tr><td><code>frontend/src/core/api/stream-mode.ts</code>、<code>core/api/fetcher.ts</code></td><td><code>stream-mode.ts:1-15</code>（白名单与 <code>CHAT_RUN_STREAM_MODES</code>）、:41 <code>sanitizeRunStreamOptions</code></td><td>前端支持的流模式白名单、不支持模式的拒绝与提示、REST 侧统一错误处理</td></tr>
+      <tr><td><code>frontend/src/core/messages/</code></td><td><code>tool-calls.ts</code>、<code>tool-error.ts</code>、<code>run-duration.ts</code></td><td>消息按 ID 叠加、工具错误来自结构化状态、run 级展示的唯一锚点</td></tr>
+      <tr><td><code>frontend/src/components/workspace/artifacts/artifact-viewer.tsx</code></td><td>全文</td><td>产物预览的打开、选中与下载路径</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="m1-concept">核心概念与组件</h3>
+  <ul>
+    <li><strong>两套线程 ID。</strong>新会话在 SDK 拿到 <code>threadId</code> 之前只有展示 ID，本地轮次状态必须挂在展示 ID 上，否则 SDK ID 出现的一瞬间状态丢失（<code>frontend/src/AGENTS.md</code>）。</li>
+    <li><strong>建 run 不重试。</strong>只有第一次 <code>POST /runs/stream</code> 关闭重试；读流保留 SDK 重试预算。原因是一次模糊失败后的重试会创建第二个 run。</li>
+    <li><strong>流式缺口不等于结束。</strong>服务端报告 replay gap 时，前端应重新加载持久状态并重新加入，而不是结束本轮或取消后端 run（<code>StreamReplayGapError</code>）。</li>
+    <li><strong>服务端状态优先。</strong><code>ThreadState.artifacts</code> 是产物列表的唯一真相；会话存储只放面板 UI 状态。</li>
+    <li><strong>消息叠加规则。</strong>历史、checkpoint、实时三份消息按 message ID 叠加；provider 的 tool-call ID 跨 run 会重复，不能当键。</li>
+    <li><strong>渲染合并。</strong>高频流式更新以约 80ms 合并渲染（<code>STREAM_RENDER_COALESCE_MS</code>），且渲染期不允许设定时器。</li>
+    <li><strong>组件数据流。</strong>页面 → <code>useThreadChat</code> → <code>useThreadStream</code>（流与乐观消息）+ <code>useThreadHistory</code>（历史分页）→ 消息列表 → 消息气泡/工具卡片 → 右侧面板（产物/浏览器/子任务）。</li>
+  </ul>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>练习任务</h4>
+      <ol>
+        <li>画出一张「输入框提交 → 首字出现」的时序图，标出 <code>useThreadStream</code> 里发生状态变更的三处代码位置。</li>
+        <li>在 <code>stream-state.ts</code> 中找到被刻意排除的字段，说明如果把它也折算进状态会发生什么。</li>
+        <li>用浏览器 DevTools 录一次会话，标出 SSE 帧的 <code>event</code> 与 <code>data</code> 结构，并把每一类帧对应到渲染结果。</li>
+        <li>解释 <code>chat-box.tsx</code> 中三个面板为何必须共享一个 <code>ResizablePanelGroup</code>；给出拆开后的具体退化现象。</li>
+        <li>构造一个「流断开再重连」的场景（可用 DevTools 断网），记录前端行为变化。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>验收标准</h4>
+      <ul>
+        <li>能不看代码复述「两套线程 ID」的成因与保护方式。</li>
+        <li>能指出 <code>reduceThreadStateUpdates</code> 与后端 <code>merge_*</code> reducer 的对应关系，并说明 <code>null</code> 与空数组的不同含义。</li>
+        <li>能独立定位任意一类流式帧在前端的处理函数。</li>
+        <li>能在 5 分钟内说明「为什么产物列表不存 sessionStorage」。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>与相邻模块的衔接</h3>
+  <p>向下依赖 Gateway 层的协议：stream mode 列表、<code>Content-Location</code> 头、replay gap 语义都定义在第二模块。前端层的所有「为什么」几乎都能在 <code>backend/app/gateway/routers/thread_runs.py</code> 与 <code>runtime/events/</code> 找到答案，因此本模块应排在第二、四模块之后或与之交叉讲授。</p>
+</section>
+
+<section id="m2">
+  <h2><span class="no">2</span>Gateway 层：FastAPI、协议兼容与 IM 通道</h2>
+
+  <h3>学习目标</h3>
+  <ul>
+    <li>能从 <code>create_app()</code> 顺着 <code>include_router</code> 讲清 API 的分组方式，区分「LangGraph 兼容面」与「Gateway 自有面」。</li>
+    <li>能完整讲述一次 run 的生命周期：创建、准入、租约、执行、终态提交、清理、断线语义。</li>
+    <li>能解释为什么 run 的终态只能由持有租约的 worker 提交，以及这如何让恢复流程安全。</li>
+    <li>能说明 IM 通道如何复用同一套 run 体系：通道适配、会话绑定、去重、串行化与 run 策略。</li>
+  </ul>
+
+  <h3>前置知识</h3>
+  <ul>
+    <li>FastAPI/Starlette：依赖注入、中间件、<code>StreamingResponse</code>、HTTP 语义（409/428/幂等键）。</li>
+    <li>SQLAlchemy 2.x 异步会话与 Alembic 迁移的基本概念（只要求会用，不要求会写迁移）。</li>
+    <li>LangGraph SDK 的 thread/run/assistant 三个资源模型。</li>
+    <li>先完成模块 3 的「lead agent 组装」一节，否则 <code>stream_run</code> 内部会读不懂。</li>
+  </ul>
+
+  <h3>必读文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>关键位置</th><th>读什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>backend/app/gateway/app.py</code></td><td>:1179 <code>create_app</code>、:1190 <code>FastAPI(...)</code>、:1417-1541 <code>include_router</code> 段</td><td>应用装配顺序、中间件、路由分组（threads / thread_runs / runs / assistants_compat / channels …）</td></tr>
+      <tr><td><code>backend/langgraph.json</code></td><td>全文</td><td><code>graphs.lead_agent = "deerflow.agents:make_lead_agent"</code>；auth、http、checkpointer 三处注入点</td></tr>
+      <tr><td><code>backend/app/gateway/routers/thread_runs.py</code></td><td>:1380 建 run、:1398 <code>stream_run</code>、:1599 列 run、:108-166 工具审批与 run 输入</td><td>协议主入口；SSE 响应头、<code>apply_on_disconnect</code>、<code>emit_gap_on_missing_stream</code> 的真实含义</td></tr>
+      <tr><td><code>backend/app/gateway/routers/runs.py</code></td><td>:26 prefix <code>/api/runs</code>、:35 无状态 stream、:57 无状态 wait</td><td>不落线程的 run 形态，对比有状态路径</td></tr>
+      <tr><td><code>backend/app/gateway/services.py</code></td><td>:3837 附近的断连语义注释、<code>start_run_reporting_reuse</code></td><td>run 创建与复用的判定，断连是否取消</td></tr>
+      <tr><td><code>backend/app/gateway/sse_headers.py</code>、<code>stream_auth.py</code></td><td>全文</td><td>SSE 响应头与流式鉴权（cookie 不可用时如何授权）</td></tr>
+      <tr><td><code>backend/app/gateway/auth_middleware.py</code>、<code>csrf_middleware.py</code>、<code>authz.py</code>、<code>internal_auth.py</code></td><td>全文</td><td>会话、CSRF、按资源授权的 <code>require_permission</code>、多 worker 内部令牌</td></tr>
+      <tr><td><code>backend/app/gateway/routers/assistants_compat.py</code></td><td>全文</td><td>LangGraph 兼容层如何映射到 harness 的 agent 配置</td></tr>
+      <tr><td><code>backend/app/channels/base.py</code></td><td>:124 <code>class Channel(ABC)</code></td><td>通道抽象：收发边界、停止超时、线程安全提交</td></tr>
+      <tr><td><code>backend/app/channels/manager.py</code></td><td>:1674 <code>ChannelManager</code>、:146 <code>_RunAdmission</code>、:606 <code>_SerializedThreadRunState</code></td><td>多通道统一运行：准入、同线程串行、会话切换、斜杠技能解析</td></tr>
+      <tr><td><code>backend/app/channels/catalog.py</code></td><td>:19 <code>ChannelDefinition</code></td><td>通道能力与凭据字段的声明式描述</td></tr>
+      <tr><td><code>backend/app/channels/feishu.py</code>、<code>slack.py</code>、<code>telegram.py</code>、<code>discord.py</code>、<code>dingtalk.py</code>、<code>github.py</code></td><td>各文件入口</td><td>六个目标通道的适配差异；<code>feishu_card_interaction.py</code> 的卡片交互是飞书特有复杂度</td></tr>
+      <tr><td><code>backend/app/channels/run_policy.py</code></td><td>:27 <code>ChannelRunPolicy</code></td><td>通道级 run 策略（并发、追加、打断）</td></tr>
+      <tr><td><code>backend/app/channels/dedupe_store.py</code>、<code>leadership.py</code>、<code>store.py</code></td><td>全文</td><td>消息去重、多实例选主、通道状态持久化</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="m2-life">核心概念：run 生命周期</h3>
+  <ol>
+    <li><strong>创建与幂等。</strong>请求携带幂等键，<code>start_run_reporting_reuse</code> 区分「本次新建」与「复用已有」，二者在断连时的处理不同（<code>thread_runs.py:1398</code> 中 <code>apply_on_disconnect=started.created</code>）。</li>
+    <li><strong>准入与租约。</strong>run 记录落库并获取租约后才允许执行；租约过期会被后续写入围栏（fence），保证恢复流程不会覆盖后来的结果（<code>runtime/AGENTS.md</code>「Admission and terminal commit」）。</li>
+    <li><strong>执行。</strong>worker 在事件循环上跑图，模型与工具调用走中间件链；事件写入 EventStore 并经 StreamBridge 广播。</li>
+    <li><strong>终态提交。</strong>只有持有租约的 worker 能提交终态；<code>run.end</code> 由 worker 在图结束后写入，而不是由图回调写。</li>
+    <li><strong>清理。</strong>流、日志、图引用统一收尾；完成登记先于清理等待，因此取消是安全且幂等的。</li>
+    <li><strong>断线。</strong>只有创建该 run 的请求可以在断连时取消；加入者关流不能打断别人的 run。跨进程场景下列表与流可能不同源，因此会出现「store-only 句柄不可流式」的 409。</li>
+  </ol>
+  <div class="tip">
+    <strong>讲法建议：</strong>把租约与终态提交讲成「谁拥有这次 run」的问题，而不是讲成数据库事务细节。所有围绕 <code>409</code>、<code>replay gap</code>、<code>run.end</code> 的现象都能从「所有权」一条线索推出来。
+  </div>
+
+  <h3 id="m2-im">核心概念：IM 通道</h3>
+  <ul>
+    <li><strong>统一抽象。</strong><code>Channel</code> 只定义收发与生命周期；通道差异被压到适配器与 <code>ChannelDefinition</code> 能力声明里。</li>
+    <li><strong>复用 run 体系。</strong>IM 消息最终也变成一次 run，因此审批、取消、流式回复、产物回传与 Web 端共用同一套运行时。<span class="tag">推断</span> 具体每个通道的富文本/卡片回传细节需按通道分别核对实现。</li>
+    <li><strong>串行与去重。</strong>同一会话的 run 需要串行化（<code>_SerializedThreadRunState</code>），重复投递由 <code>dedupe_store</code> 拦截，多实例部署靠 <code>leadership</code> 选主避免重复消费。</li>
+    <li><strong>凭据安全。</strong>通道凭据走 <code>credential_staging.py</code> 与 Gateway 的加密密钥，不落明文配置。</li>
+    <li><strong>附加通道。</strong>除六个目标通道外还有 <code>qq.py</code>、<code>wechat.py</code>、<code>wecom.py</code>、<code>buzz.py</code>，可作为「同一抽象下再实现一个通道」的对照材料。</li>
+  </ul>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>练习任务</h4>
+      <ol>
+        <li>从 <code>create_app</code> 出发，列出与本项目业务最相关的 10 个 router 及其前缀，并标注哪些是 LangGraph 兼容面。</li>
+        <li>手写一次 <code>POST /api/threads/{id}/runs/stream</code> 的完整 HTTP 交互（含响应头），解释 <code>Content-Location</code> 的作用。</li>
+        <li>对同一线程并发发起两次带相同幂等键的建 run 请求，预测并验证结果。</li>
+        <li>阅读 <code>ChannelManager</code>，说明一条飞书消息从进来到产出回复经过哪些阶段，标出与 Web 路径的差异点。</li>
+        <li>找出「断连即取消」的判定条件，构造一个不该取消的反例。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>验收标准</h4>
+      <ul>
+        <li>能画出租约状态机（pending / running / 终态 / 过期）并说明每种转移的触发者。</li>
+        <li>能解释为什么 <code>run.end</code> 必须由 worker 写而不是图回调写。</li>
+        <li>能区分「复用 run」与「新建 run」在断连语义上的差异，并说出对应的代码开关。</li>
+        <li>能说明新增一个 IM 通道需要实现哪些接口、注册到哪里、如何避免重复消费。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>与相邻模块的衔接</h3>
+  <p>向上承接前端层：本模块定义的 stream mode、响应头、错误码就是前端的全部输入契约。向下依赖运行时层：<code>RunManager</code> 与 worker 才是执行者，Gateway 只做准入与协议转换。IM 通道是平台层的一部分（凭据、选主、多 worker 令牌），可作为第五模块的提前预演。</p>
+</section>
+
+<section id="m3">
+  <h2><span class="no">3</span>运行时层：harness 的八个子系统</h2>
+
+  <h3>学习目标</h3>
+  <ul>
+    <li>能按顺序复述 lead agent 的组装过程：配置 → 模型 → 工具 → 中间件链 → 图 → 描述符。</li>
+    <li>能解释中间件链的分层与顺序原则，并指出至少三个「顺序错了就出错」的具体例子。</li>
+    <li>能说清 tools、sandbox、memory、subagents、skills、MCP、persistence 各自解决什么问题、边界在哪里。</li>
+    <li>能读懂 <code>thread_state.py</code> 的 reducer，并说明为什么不能把它当普通字段赋值。</li>
+  </ul>
+
+  <h3>前置知识</h3>
+  <ul>
+    <li>LangChain 的 <code>create_agent</code> 与 <code>AgentMiddleware</code> 钩子（before_agent / wrap_model_call / wrap_tool_call）。</li>
+    <li>Python 异步、<code>asyncio</code> 任务与取消语义；<code>contextvars</code> 的基本认识。</li>
+    <li>依赖注入与「进程级单例 / 请求级能力」的区分（运行时能力是请求级的）。</li>
+    <li>先读 <code>backend/docs/ARCHITECTURE.md</code> 的「Agent Architecture」「Thread State」「Sandbox System」三节建立地图。</li>
+  </ul>
+
+  <h3>必读文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>关键位置</th><th>读什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>agents/lead_agent/agent.py</code></td><td>:486 <code>build_middlewares</code>、:950 <code>make_lead_agent</code>、:955 <code>assemble_lead_agent</code>、:1078 <code>_assemble_lead_agent</code></td><td>组装总入口；为什么 <code>make_lead_agent</code> 必须是模块级薄壳</td></tr>
+      <tr><td><code>agents/factory.py</code></td><td>:73 <code>create_deerflow_agent</code>、:195 <code>create_agent(...)</code></td><td>SDK 级纯参数工厂；feature 与 middleware 两种注入方式互斥的原因</td></tr>
+      <tr><td><code>agents/middlewares/tool_error_handling_middleware.py</code></td><td>:427 <code>_build_runtime_middlewares</code>、:643 <code>build_lead_runtime_middlewares</code>、:678 <code>build_subagent_runtime_middlewares</code></td><td>基础链的真实顺序：外层包装 → 线程钩子 → 尾部后处理</td></tr>
+      <tr><td><code>agents/middlewares/AGENTS.md</code></td><td>全文</td><td>「顺序即行为」的规则清单，是本模块最省时间的材料</td></tr>
+      <tr><td><code>agents/thread_state.py</code></td><td>:101 <code>merge_sandbox</code>、:125 <code>merge_artifacts</code>、:168 <code>merge_todos</code>、:181 <code>merge_goal</code>、:262 <code>delegation_key</code></td><td>状态字段与 reducer 语义；终态不被降级、null 表示未触碰</td></tr>
+      <tr><td><code>tools/tools.py</code></td><td>:163 <code>get_available_tools</code></td><td>工具集合如何按配置装配、按组筛选</td></tr>
+      <tr><td><code>tools/builtins/</code></td><td><code>task_tool.py</code>、<code>tool_search.py</code>、<code>present_file_tool.py</code>、<code>view_image_tool.py</code>、<code>clarification_tool.py</code>、<code>inspect_run_status_tool.py</code></td><td>内置工具即产品能力：委派、工具发现、产物、澄清、状态查询</td></tr>
+      <tr><td><code>tools/artifact_registry.py</code>、<code>tools/artifact_handoff.py</code></td><td>全文</td><td>产物句柄、跨轮传递与前端预览的接缝</td></tr>
+      <tr><td><code>sandbox/sandbox.py</code></td><td>:64 <code>class Sandbox(ABC)</code></td><td>沙箱抽象：命令执行、文件读写、路径约束</td></tr>
+      <tr><td><code>sandbox/catalog.py</code></td><td>:327 <code>get_builtin_sandbox_descriptors</code>、:369 <code>resolve_sandbox_capabilities</code></td><td>local / aio / vefaas 等提供者如何注册与声明能力</td></tr>
+      <tr><td><code>sandbox/local/local_sandbox_provider.py</code></td><td>全文</td><td>最快的本地实现，适合课堂演示</td></tr>
+      <tr><td><code>agents/memory/manager.py</code></td><td>:132 <code>MemoryManager</code>、:647 <code>_scan_backends</code></td><td>记忆读写接口与后端发现（<code>backends/</code> 下 mem0 / honcho / openviking / deermem / noop）</td></tr>
+      <tr><td><code>subagents/registry.py</code>、<code>executor.py</code>、<code>runtime.py</code>、<code>builtins/</code></td><td>各文件入口</td><td>子代理类型注册、执行器、容量与批次；<code>general_purpose</code> 与 <code>bash_agent</code> 两个内置</td></tr>
+      <tr><td><code>skills/catalog.py</code>、<code>parser.py</code>、<code>installer.py</code>、<code>security_scanner.py</code></td><td>全文</td><td>技能发现、frontmatter 解析、安装、安全扫描（技能是可执行内容，属于信任边界）</td></tr>
+      <tr><td><code>mcp/client.py</code>、<code>lifecycle.py</code>、<code>session_pool.py</code>、<code>tools.py</code></td><td>全文</td><td>MCP 服务器连接、会话池、工具映射与路由</td></tr>
+      <tr><td><code>runtime/runs/worker.py</code></td><td>:803 <code>RunContext</code>、:3576 <code>RollbackPoint</code>、:4480 <code>_MessageSeqStamper</code></td><td>一次 run 的基础设施依赖与回滚点；读这个类就懂运行时需要什么</td></tr>
+      <tr><td><code>persistence/engine.py</code>、<code>persistence/migrations/</code>、<code>persistence/AGENTS.md</code></td><td>全文</td><td>仓储层与迁移规范（改 schema 必须走 <code>make migrate-rev</code>）</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="m3-chain">核心概念：中间件链</h3>
+  <p>链由两段拼成：<code>_build_runtime_middlewares</code> 构造 lead 与子代理共用的基础链，<code>build_middlewares</code> 再追加 lead 专属部分。规则可以概括成四句：</p>
+  <ol>
+    <li><strong>第一个中间件是最外层模型包装。</strong>输入净化放在最前，保证所有内层（含模型重试）看到的是净化后的消息。</li>
+    <li><strong>工具包装是嵌套的。</strong>回执包裹授权、审计与写检查，所以被拒绝的调用也会留下回执；进度跟踪包裹错误处理，才能看到错误处理后产生的结果。</li>
+    <li><strong>模型重试会重跑内层包装。</strong>为一次调用取出提示的包装，必须在两种重试路径上都把提示放回。</li>
+    <li><strong>lead 与子代理链故意不同。</strong>子代理跳过 lead 专属段；配置声明的中间件必须由两个构造器各自显式声明作用域。</li>
+  </ol>
+  <p>代码中可见的基础链骨架（<code>tool_error_handling_middleware.py</code>）依次是：外层包装（含 PII 脱敏在最内层）、线程钩子（<code>ThreadDataMiddleware</code> / <code>UploadsMiddleware</code> / <code>SandboxMiddleware</code>）、尾部后处理（悬空工具调用修补、LLM 错误处理、工具回执、产物句柄解析、授权与护栏、沙箱审计、写前必读等）。lead 专属段再追加动态上下文、技能激活、标题、待办、上下文预算、摘要压缩等。</p>
+  <div class="note">
+    <strong>易错点：</strong>把中间件当成「互不影响的插件」。实际上授权、审计、回执、进度是层层嵌套的，挪动一个位置会改变别人看到的结果。授课时建议用「谁需要看到什么」来定位，而不是背顺序表。
+  </div>
+
+  <h3>核心概念：状态与 reducer</h3>
+  <ul>
+    <li>线程状态不是普通字典：<code>merge_todos</code> 把 <code>null</code> 视为「本节点没动这个字段」，空列表才是显式清空；<code>merge_goal</code> 同理保留旧目标。</li>
+    <li>委派记录的终态不会被降级，终态判定必须来自结构化元数据，不能从回复文本推断。</li>
+    <li>LangGraph 的 delta 通道与 full 通道在进程生命周期内固定，混用会静默破坏线程状态，因此工厂里对 <code>delta + checkpointer</code> 直接报错（<code>agents/factory.py:148</code>）。</li>
+  </ul>
+
+  <h3>核心概念：沙箱、记忆、子代理、技能、MCP 的边界</h3>
+  <table>
+    <thead><tr><th>子系统</th><th>解决的问题</th><th>边界 / 不做什么</th></tr></thead>
+    <tbody>
+      <tr><td>sandbox</td><td>给 Agent 一个受限的执行与文件空间</td><td>沙箱审计只是纵深防御，隔离本身由沙箱提供；命令分类有已知缺口</td></tr>
+      <tr><td>memory</td><td>跨会话保留用户/项目事实</td><td>记忆是召回，不是真相；召回内容走动态上下文通道，不写进摘要</td></tr>
+      <tr><td>subagents</td><td>把可并行的子任务分出去跑，容量与批次受控</td><td>子代理产出是证据，不是验收结论；委派判决要重新校验</td></tr>
+      <tr><td>skills</td><td>把可复用的操作手册装进来，按需加载 SKILL.md</td><td>技能的 <code>allowed_tools</code> 是导出元数据，从不过滤工具</td></tr>
+      <tr><td>MCP</td><td>接入外部工具服务器，支持 OAuth 与用户级授权</td><td>工具发现与调用分两段，schema 选择依赖 tool_search 与延迟工具过滤</td></tr>
+      <tr><td>persistence</td><td>线程、run、审批、计划任务、通道状态的持久化</td><td>仓储层不承载业务判断；schema 变更必须配迁移</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>练习任务</h4>
+      <ol>
+        <li>从 <code>make_lead_agent</code> 打一个断点（或加日志），打印最终中间件列表的顺序，与文档描述逐项对齐。</li>
+        <li>在 <code>thread_state.py</code> 中选三个 reducer，各举一个「如果直接覆盖会坏掉」的场景。</li>
+        <li>把 <code>sandbox</code> 配置从 local 换成另一个提供者，观察 <code>resolve_sandbox_capabilities</code> 的返回值变化。</li>
+        <li>用 <code>task_tool</code> 发起一次子代理委派，跟踪委派记录从 pending 到终态的状态字段变化。</li>
+        <li>读 <code>skills/security_scanner.py</code>，说明为什么安装技能属于信任边界操作。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>验收标准</h4>
+      <ul>
+        <li>能按「外层包装 / 线程钩子 / 尾部后处理 / lead 专属」四段说明中间件链，并给出至少三个顺序敏感的例子。</li>
+        <li>能解释 <code>null</code> 与空列表在 reducer 中的不同含义，并对应到前端 <code>stream-state.ts</code> 的处理。</li>
+        <li>能说明子代理与主代理在中间件链上的差异及其原因。</li>
+        <li>能画出一次工具调用的完整路径：模型 → 授权 → 审计 → 执行 → 回执 → 渲染。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>与相邻模块的衔接</h3>
+  <p>向下被模型与 Agent 层驱动：中间件里的模型包装、上下文预算、摘要压缩都直接操作模型请求。向上被 Gateway 调用：<code>RunContext</code> 就是 Gateway 传给运行时的依赖集合。技能与 MCP 又通向平台层的配置与信任模型，是第五模块的伏笔。</p>
+</section>
+
+<section id="m4">
+  <h2><span class="no">4</span>模型与 Agent 层：模型抽象、提示词、图语义与 SSE</h2>
+
+  <h3>学习目标</h3>
+  <ul>
+    <li>能说明 OpenAI 兼容接入的抽象层次：配置项 → 模型类 → 方言补丁 → 工厂实例。</li>
+    <li>能拆解 lead agent 的提示词：静态系统提示、动态上下文、技能元数据、记忆召回各自放在哪一层、为什么。</li>
+    <li>能解释 LangGraph 图在本项目里的真实形态：一个 agent 图 + 中间件 + reducer + checkpointer，而非手写多节点编排。</li>
+    <li>能完整讲清 SSE 事件协议：流模式、事件类型与类别、事件存储与广播、断线重放。</li>
+  </ul>
+
+  <h3>前置知识</h3>
+  <ul>
+    <li>OpenAI Chat Completions 与 Responses API 的差异（工具调用、reasoning、流式 chunk）。</li>
+    <li>提示词工程中的「前缀缓存」概念：系统提示保持静态才能复用缓存。</li>
+    <li>LangGraph 的 checkpoint、thread、channel reducer 概念。</li>
+    <li>完成模块 3 的中间件链一节，否则模型包装与上下文压缩无处挂靠。</li>
+  </ul>
+
+  <h3>必读文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>关键位置</th><th>读什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>models/factory.py</code></td><td>:621 <code>create_chat_model</code>、:324 <code>_normalize_openai_base_url</code>、:500 <code>_apply_openai_responses_api_default</code>、:416 <code>_apply_stream_chunk_timeout_default</code></td><td>模型实例化的全部默认值与兼容处理</td></tr>
+      <tr><td><code>models/patched_openai.py</code>、<code>patched_deepseek.py</code>、<code>patched_minimax.py</code>、<code>patched_mimo.py</code>、<code>patched_stepfun.py</code></td><td>各文件差异处</td><td>为什么需要「方言补丁」：不同厂商对同一协议的解释不同</td></tr>
+      <tr><td><code>models/claude_provider.py</code>、<code>gemini.py</code>、<code>vllm_provider.py</code>、<code>mindie_provider.py</code>、<code>openai_codex_provider.py</code></td><td>各文件入口</td><td>非 OpenAI 协议的适配方式</td></tr>
+      <tr><td><code>models/fallbacks.py</code>、<code>selection.py</code>、<code>reasoning.py</code>、<code>reasoning_capture.py</code></td><td>全文</td><td>模型回退只在提供方故障时触发；推理内容的捕获与回放</td></tr>
+      <tr><td><code>config/model_config.py</code>、<code>config.example.yaml</code>（<code>models:</code> 从 :157 起）</td><td>全文</td><td>模型配置字段：endpoint、api key、方言、thinking、上下文窗口</td></tr>
+      <tr><td><code>agents/lead_agent/prompt.py</code></td><td>:701 <code>SYSTEM_PROMPT_TEMPLATE</code>、:1141 <code>apply_prompt_template</code>、:826 <code>_get_memory_context</code>、:946 <code>get_skills_prompt_section</code>、:486 <code>_build_subagent_section</code></td><td>提示词的分段与拼装顺序；哪些内容是请求级人类数据</td></tr>
+      <tr><td><code>agents/middlewares/dynamic_context_middleware.py</code>、<code>memory_middleware.py</code>、<code>summarization_middleware.py</code>、<code>context_budget_middleware.py</code>、<code>tool_output_budget_middleware.py</code></td><td>全文</td><td>「静态系统提示 + 动态注入」策略的落地；压缩与预算</td></tr>
+      <tr><td><code>runtime/context_compaction.py</code></td><td>全文</td><td>压缩触发与摘要生成；持久上下文与召回上下文如何回流</td></tr>
+      <tr><td><code>runtime/stream_modes.py</code></td><td>:7 <code>RunStreamMode</code>、:28 <code>normalize_stream_modes</code></td><td>七种公开流模式与到 LangGraph 模式的映射（<code>messages-tuple → messages</code>）</td></tr>
+      <tr><td><code>runtime/events/catalog.py</code></td><td>:58-97 事件定义、:99-123 分组</td><td>事件类型与类别的唯一真相；公开 JSON 契约与它对齐</td></tr>
+      <tr><td><code>runtime/events/producer.py</code>、<code>runtime/events/store/</code>、<code>runtime/events/terminal.py</code></td><td>全文</td><td>事件生产、落库、终态事件</td></tr>
+      <tr><td><code>runtime/stream_bridge/base.py</code>、<code>memory.py</code>、<code>redis.py</code></td><td>全文</td><td>单进程与跨进程两种广播实现；Redis 侧的 END 原子性</td></tr>
+      <tr><td><code>backend/docs/STREAMING.md</code>、<code>backend/docs/RUN_EVENT_STREAM.md</code>、<code>backend/docs/middleware-execution-flow.md</code></td><td>全文</td><td>与代码互为印证的说明文档</td></tr>
+      <tr><td><code>runtime/checkpointer/async_provider.py</code>、<code>runtime/checkpoint_mode.py</code></td><td>全文</td><td>checkpointer 注入；full 与 delta 模式的选择与门禁</td></tr>
+    </tbody>
+  </table>
+
+  <h3>核心概念：模型抽象的三层</h3>
+  <ol>
+    <li><strong>配置层。</strong><code>config.yaml</code> 的 <code>models</code> 声明 name、provider 类、endpoint、密钥引用、上下文窗口与 thinking 开关。</li>
+    <li><strong>适配层。</strong>统一以 LangChain <code>BaseChatModel</code> 暴露；非标准行为通过<strong>子类补丁</strong>修正（deepseek / minimax / mimo / stepfun 等），而不是在业务代码里写 <code>if provider == ...</code>。</li>
+    <li><strong>工厂层。</strong><code>create_chat_model</code> 负责合并默认值、规范化 base URL、决定是否走 Responses API、设置流式 chunk 超时，并挂接追踪。</li>
+  </ol>
+  <p>回退策略有一条硬规则：<strong>只有提供方故障才切换模型</strong>，溢出、鉴权、配额、通用错误都不切；断路器按模型分键，切换后采用备选模型的窗口与视觉能力。</p>
+
+  <h3>核心概念：提示词组织</h3>
+  <p>系统提示刻意保持静态以复用前缀缓存，动态内容通过消息通道注入：</p>
+  <ul>
+    <li><code>SYSTEM_PROMPT_TEMPLATE</code> 承载框架权威文本；技能、子代理、记忆工具等段落按配置拼装。</li>
+    <li><code>DynamicContextMiddleware</code> 把当前日期（以及可选记忆）作为 <code>&lt;system-reminder&gt;</code> 注入第一条人类消息，而不是改系统提示。</li>
+    <li>技能正文不在系统提示里，只在 <code>/skill-name</code> 或模型读取 SKILL.md 时加载；系统提示里只有元数据。</li>
+    <li>信任边界：用户与模型可影响的内容一律进净化后的 <code>HumanMessage</code> 数据通道；<strong>转义标签并不能中和自然语言指令</strong>。</li>
+    <li>locale 偏好是请求级人类数据，静态系统提示不依赖它；用户显式语言要求优先。</li>
+  </ul>
+
+  <h3 id="m4-sse">核心概念：SSE 事件协议</h3>
+  <table>
+    <thead><tr><th>层面</th><th>定义位置</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td>流模式</td><td><code>runtime/stream_modes.py:7</code></td><td><code>values</code> / <code>messages-tuple</code> / <code>updates</code> / <code>debug</code> / <code>tasks</code> / <code>checkpoints</code> / <code>custom</code>；不支持的模式在发请求前失败，不做静默回退</td></tr>
+      <tr><td>事件类型</td><td><code>runtime/events/catalog.py:58</code></td><td><code>run.start</code> / <code>run.end</code> / <code>run.error</code> / <code>run.terminal</code> / <code>llm.*</code> / <code>subagent.*</code> / <code>context:memory</code> / <code>middleware:{tag}</code> / 工作区变更</td></tr>
+      <tr><td>事件类别</td><td>同上，<code>category</code> 字段</td><td>trace / outputs / error / message / context / subagent / middleware / 工作区</td></tr>
+      <tr><td>传输</td><td><code>gateway/routers/thread_runs.py:1435</code> 附近</td><td><code>text/event-stream</code>，<code>Content-Location</code> 指向 run 资源</td></tr>
+      <tr><td>广播</td><td><code>runtime/stream_bridge/</code></td><td>单进程用内存实现；多 worker 用 Redis Streams，END 是单个 Lua 事务</td></tr>
+      <tr><td>重放</td><td><code>api-client.ts:230</code> 的 <code>StreamReplayGapError</code></td><td>重连游标视为不可信输入；出现缺口要报告并重载状态，不能当结束</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>练习任务</h4>
+      <ol>
+        <li>新增一个「假模型」配置，让 <code>create_chat_model</code> 返回一个固定的本地实现，跑通一次离线对话。</li>
+        <li>对比 <code>patched_deepseek.py</code> 与 <code>patched_openai.py</code> 的差异，列出该厂商需要修正的三处协议行为。</li>
+        <li>找到注入日期的那段中间件，验证系统提示在两次请求之间逐字节一致。</li>
+        <li>用 <code>curl -N</code> 直接请求流式端点，抓取并按 <code>event_type</code> 归类全部帧。</li>
+        <li>解释 <code>messages-tuple</code> 到 <code>messages</code> 的映射为什么必须集中在一处。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>验收标准</h4>
+      <ul>
+        <li>能画出一张模型请求在中间件中的穿行图，标出预算、压缩、脱敏、回退各自发生的层。</li>
+        <li>能说明「系统提示静态 + 动态注入」的两条收益（缓存复用、注入可控）。</li>
+        <li>能对任一 SSE 帧说出它的生产者、落库位置与前端消费函数。</li>
+        <li>能解释 full 与 delta checkpoint 模式不可混用的原因。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>与相邻模块的衔接</h3>
+  <p>本模块是运行时层的「内核视角」：第三模块讲有哪些部件，本模块讲模型请求与事件如何流经它们。同时它定义前端层唯一的输入契约，因此前端与模块四天然成对讲授。事件存储与广播又直接依赖平台层的 Redis 与数据库选型。</p>
+</section>
+
+<section id="m5">
+  <h2><span class="no">5</span>平台与交付层：配置、编排、数据演进与上线</h2>
+
+  <h3>学习目标</h3>
+  <ul>
+    <li>能说明配置的三层来源（<code>config.yaml</code>、环境变量、运行时 API 写入）以及各自的可写边界与重载边界。</li>
+    <li>能讲清 Compose 五个服务的关系、nginx 为什么是唯一入口、哪些路径必须单独开 location。</li>
+    <li>能说明 SQLite 到 PostgreSQL、内存到 Redis 的两条扩容路径触发条件与代价。</li>
+    <li>能给出一次上线的检查清单：配置版本、迁移、健康检查、日志与追踪、回滚点。</li>
+  </ul>
+
+  <h3>前置知识</h3>
+  <ul>
+    <li>Docker Compose 服务网络、健康检查、env_file 与卷挂载；nginx 反向代理与 SSE 相关配置（缓冲、超时）。</li>
+    <li>SQLite 与 PostgreSQL 的差异（并发写、锁、迁移）；Redis Streams 的基本模型。</li>
+    <li>Helm chart 的 values 覆盖机制。</li>
+    <li>需要已理解模块 2 的 run 生命周期，否则不懂为什么要 Redis 广播。</li>
+  </ul>
+
+  <h3>必读文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>关键位置</th><th>读什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>config.example.yaml</code></td><td>:23 <code>config_version</code>、:157 <code>models</code>、:1876 <code>sandbox</code>、:2244 <code>subagent_runtime</code>、:3086 <code>database</code>、:3160 <code>run_events</code>、:3336 <code>deployment</code>、:3387 <code>stream_bridge</code>、:3858 <code>authorization</code></td><td>配置全貌与分组；改配置前先读对应分组的注释</td></tr>
+      <tr><td><code>packages/harness/deerflow/config/AGENTS.md</code>、<code>config/app_config.py</code>、<code>config/reload_boundary.py</code></td><td>全文</td><td>哪些配置可热重载、哪些必须重启；配置校验与版本迁移</td></tr>
+      <tr><td><code>config/database_config.py</code>、<code>config/checkpointer_config.py</code>、<code>config/stream_bridge_config.py</code></td><td>全文</td><td>数据库与 checkpointer、广播后端的选择开关</td></tr>
+      <tr><td><code>docker/docker-compose.yaml</code></td><td>:36 redis、:52 nginx、:94 frontend、:114 gateway、:224 provisioner、:265 卷</td><td>服务拓扑与依赖顺序；文件头注释列出的关键环境变量</td></tr>
+      <tr><td><code>docker/docker-compose.postgres.yaml</code>、<code>docker/postgres-init.sql</code>、<code>docker/docker-compose-dev.yaml</code></td><td>全文</td><td>切换 PostgreSQL 的覆盖文件；开发态差异</td></tr>
+      <tr><td><code>docker/nginx/nginx.conf</code></td><td>:81 <code>listen 2026</code>、:90-95 upstream 变量、:107 <code>/api/langgraph/</code>、:216 上传、:272 浏览器流、:310 <code>/api/threads</code></td><td>为什么逐段开 location：SSE、上传体积、WebSocket 升级各有特殊设置</td></tr>
+      <tr><td><code>deploy/helm/deer-flow/Chart.yaml</code>、<code>values.yaml</code>、<code>values.schema.json</code></td><td>全文</td><td>生产编排入口；版本字段必须与 pyproject / package.json 一致</td></tr>
+      <tr><td><code>Makefile</code></td><td>:74 setup、:89 config、:106 install、:157 dev、:215 docker-start、:99 check</td><td>唯一命令入口；首次搭建顺序</td></tr>
+      <tr><td><code>docs/agent-service-topology.md</code>、<code>AGENTS.md</code>（根）</td><td>全文</td><td>服务拓扑与端口事实来源</td></tr>
+      <tr><td><code>packages/harness/deerflow/logging_config.py</code>、<code>trace_context.py</code>、<code>tracing/</code>、<code>config/tracing_config.py</code></td><td>全文</td><td>日志格式、<code>X-Trace-Id</code> 关联 ID、Langfuse 追踪接入</td></tr>
+      <tr><td><code>backend/app/gateway/health.py</code></td><td>全文</td><td>健康检查探针，上线与编排就绪判定的依据</td></tr>
+      <tr><td><code>docs/RELEASE_SOP.md</code>（在 <code>backend/docs/</code>）、<code>RELEASING.md</code></td><td>全文</td><td>发布流程与版本一致性校验</td></tr>
+    </tbody>
+  </table>
+
+  <h3>核心概念</h3>
+  <ul>
+    <li><strong>配置分层与可写边界。</strong><code>config.yaml</code> 与 <code>extensions_config.json</code> 从示例文件复制而来且被 git 忽略；扩展列表只放在 <code>config.yaml</code> 的 <code>plugins:</code> 中，因为加载扩展等于以 Gateway 权限导入代码，不能允许通过 API 写入。文件被修改后需要重启，重载边界由 <code>reload_boundary.py</code> 界定。</li>
+    <li><strong>单一入口。</strong>nginx 是唯一入口（2026），Gateway 只绑定回环（8001），前端 3000 仅供 nginx 反代。这样会话 cookie、CSRF、上传体积、SSE 缓冲只需在一处置对。</li>
+    <li><strong>数据演进。</strong>默认 SQLite 足够单机；多 worker 场景下 SSE 需要 Redis Streams 广播，持久化需要 PostgreSQL。切换不是改一行：涉及迁移、连接池、锁语义与 <code>postgres_schema.py</code> 的兼容处理。</li>
+    <li><strong>可观测。</strong>请求关联 ID 是 <code>X-Trace-Id</code> / <code>deerflow_trace_id</code>，由入口绑定、随日志传播；它不是 Langfuse trace ID，也不是 run ID。这一点常在排障时被混淆。</li>
+    <li><strong>就绪与回滚。</strong>健康检查 + 迁移前置 + 配置版本号（<code>config_version</code>）构成上线三道闸门；配置版本不匹配时 <code>make config-upgrade</code> 负责升级。</li>
+  </ul>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>练习任务</h4>
+      <ol>
+        <li>从零执行 <code>make config</code> → <code>make install</code> → <code>make dev</code>，记录每一步产物与失败时的排查入口。</li>
+        <li>画出 Compose 五服务的依赖与网络关系，标出哪些端口对外暴露。</li>
+        <li>只改 nginx 的一个 location（例如上传体积），验证前后差异。</li>
+        <li>切到 PostgreSQL 覆盖文件启动，验证迁移是否自动执行、失败如何回滚。</li>
+        <li>用一次请求的 <code>X-Trace-Id</code> 把前端、Gateway、运行时三段日志串起来。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>验收标准</h4>
+      <ul>
+        <li>能说明三类配置来源各自能写什么、不能写什么，以及为什么扩展列表不允许 API 写入。</li>
+        <li>能解释 nginx 为流式接口单独开 location 的具体原因（缓冲、超时、升级）。</li>
+        <li>能列出切 PostgreSQL / Redis 的前置条件与需要同步修改的配置项。</li>
+        <li>能独立写出一份上线检查清单，覆盖迁移、健康检查、追踪与回滚。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>与相邻模块的衔接</h3>
+  <p>本模块是其余四层的落地条件：没有 <code>make dev</code> 就看不到前端行为，没有 Redis 就讲不清多 worker 的流式广播，没有数据库演进就讲不清 run 的租约与终态提交。建议把「本地跑起来」拆成第 0 课前置，把「生产化」留到最后。</p>
+</section>
+
+<section id="order">
+  <h2><span class="no">6</span>推荐学习顺序与依赖关系</h2>
+
+  <h3>依赖关系</h3>
+  <div class="flow">模块5（仅本地启动子集）
+   └─ 提供环境：make config / install / dev、服务拓扑、端口
+
+模块2 Gateway  ──必需前置──▶ 模块3 运行时 ──必需前置──▶ 模块4 模型与 Agent
+   │                              │                          │
+   │ 定义协议                      │ 提供中间件与状态          │ 定义事件契约
+   ▼                              ▼                          ▼
+模块1 前端  ◀────────────── 需要协议与事件语义 ───────────────┘
+   │
+   └─ 与模块3 可并行（前端 / 后端分工）
+
+模块5 生产化（Compose / Helm / PG / Redis / 可观测）
+   └─ 依赖模块2 的 run 生命周期与模块3 的持久化，建议最后</div>
+
+  <table>
+    <thead><tr><th>顺序</th><th>模块</th><th>必须先完成</th><th>能否并行</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td>0（前置）</td><td>模块 5 的「本地启动」子集</td><td>无</td><td>否</td><td>没有可运行环境，后续全部变成纸上谈兵</td></tr>
+      <tr><td>1</td><td>模块 2 Gateway</td><td>模块 5 前置子集</td><td>否</td><td>它是全系统的协议中枢，前端与运行时都以它为契约</td></tr>
+      <tr><td>2</td><td>模块 3 运行时</td><td>模块 2</td><td>否</td><td><code>stream_run</code> 内部直接调运行时，先看外壳再看内核</td></tr>
+      <tr><td>3</td><td>模块 4 模型与 Agent</td><td>模块 3</td><td>否</td><td>模型包装、压缩、事件生产都挂在中间件链上</td></tr>
+      <tr><td>4</td><td>模块 1 前端</td><td>模块 2（协议）；建议同时完成模块 4</td><td>可与模块 3 并行</td><td>前端只依赖协议与事件语义；若团队分前端/后端，可与模块 3 同时推进</td></tr>
+      <tr><td>5</td><td>模块 5 生产化</td><td>模块 2、3</td><td>Compose / nginx 部分可与模块 2 并行</td><td>要讲清 Redis 广播与租约，必须先有 run 生命周期与持久化基础</td></tr>
+    </tbody>
+  </table>
+
+  <h3>必须先后 vs 可以并行</h3>
+  <ul>
+    <li><strong>必须先后：</strong>模块 2 → 模块 3 → 模块 4。这三层是「协议外壳 → 执行内核 → 模型与事件」的单向依赖，颠倒会让学生在没有执行模型的情况下背协议字段。</li>
+    <li><strong>必须先后：</strong>模块 2 → 模块 1。前端所有规则的成因都在 Gateway 的响应头、错误码与 replay gap 语义里。</li>
+    <li><strong>可以并行：</strong>模块 1 与模块 3。二者接口只有事件与状态，适合双人分工（一人前端一人后端）后合并讲解。</li>
+    <li><strong>可以并行：</strong>模块 5 的容器与 nginx 部分与模块 2。二者都围绕入口与端口，交叉讲授反而更直观。</li>
+    <li><strong>建议前置：</strong>模块 5 的「跑起来」单独抽出作为第 0 课，不计入正式模块顺序。</li>
+  </ul>
+
+  <div class="tip">
+    <strong>课次编排建议（按能力递进，不按目录顺序）：</strong>
+    <ol>
+      <li>第 0 课：跑起来 + 拓扑图 + 一次真实请求的全链路演示（模块 5 子集 + 模块 0 总览）。</li>
+      <li>第 1 课：Gateway 外壳与 run 生命周期（模块 2）。</li>
+      <li>第 2 课：lead agent 组装与中间件链（模块 3 上半）。</li>
+      <li>第 3 课：工具、沙箱、子代理、技能、MCP（模块 3 下半）。</li>
+      <li>第 4 课：模型抽象与提示词组织（模块 4 上半）。</li>
+      <li>第 5 课：图语义与 SSE 事件协议（模块 4 下半）。</li>
+      <li>第 6 课：前端流式与工作台（模块 1）。</li>
+      <li>第 7 课：配置体系、数据库演进、上线与可观测（模块 5 生产化）。</li>
+      <li>第 8 课：贯穿式主线实验复盘 + 综合考核。</li>
+    </ol>
+  </div>
+</section>
+
+<section id="exam">
+  <h2><span class="no">7</span>考核点映射（出题依据）</h2>
+  <p>下表把每个模块的核心考点与可验证的代码位置对应起来。出题时应优先选择「能在代码中找到唯一答案」的题目，避免依赖记忆的清单题。</p>
+  <table>
+    <thead><tr><th>模块</th><th>可考概念</th><th>答案落点</th><th>题型建议</th></tr></thead>
+    <tbody>
+      <tr><td>1 前端</td><td>两套线程 ID、建 run 不重试、replay gap、按 message ID 叠加、渲染合并</td><td><code>core/threads/hooks.ts:2342</code>、<code>stream-state.ts:109</code>、<code>api-client.ts:230</code></td><td>故障场景分析题</td></tr>
+      <tr><td>1 前端</td><td>三面板共享分组、动态加载产物面板</td><td><code>chats/chat-box.tsx:130-160</code></td><td>代码定位题</td></tr>
+      <tr><td>2 Gateway</td><td>路由分组、LangGraph 兼容面、无状态 run 与有状态 run 的区别</td><td><code>gateway/app.py:1417</code>、<code>routers/runs.py:35</code></td><td>对比题</td></tr>
+      <tr><td>2 Gateway</td><td>租约与终态提交、断连取消条件、幂等复用</td><td><code>routers/thread_runs.py:1398</code>、<code>runtime/AGENTS.md</code></td><td>状态机推演题</td></tr>
+      <tr><td>2 Gateway</td><td>IM 通道串行、去重、选主</td><td><code>channels/manager.py:1674</code>、<code>dedupe_store.py</code>、<code>leadership.py</code></td><td>设计问答题</td></tr>
+      <tr><td>3 运行时</td><td>中间件分层与顺序敏感性</td><td><code>middlewares/tool_error_handling_middleware.py:427</code>、<code>lead_agent/agent.py:486</code></td><td>排序/改错题</td></tr>
+      <tr><td>3 运行时</td><td>reducer 语义（null vs 空列表）、终态不降级</td><td><code>agents/thread_state.py:125/168/181</code></td><td>边界值题</td></tr>
+      <tr><td>3 运行时</td><td>各子系统边界：沙箱审计非安全边界、技能 allowed_tools 不过滤工具、子代理产出只是证据</td><td><code>middlewares/AGENTS.md</code>、<code>sandbox/AGENTS.md</code></td><td>判断题 + 解释</td></tr>
+      <tr><td>4 模型</td><td>模型抽象三层、方言补丁、回退触发条件</td><td><code>models/factory.py:621</code>、<code>models/fallbacks.py</code></td><td>设计题</td></tr>
+      <tr><td>4 模型</td><td>静态系统提示 + 动态注入、信任边界</td><td><code>lead_agent/prompt.py:701/1141</code>、<code>dynamic_context_middleware.py</code></td><td>安全分析题</td></tr>
+      <tr><td>4 模型</td><td>七种流模式、事件类型与类别、重放缺口</td><td><code>runtime/stream_modes.py:5</code>、<code>events/catalog.py:58</code></td><td>协议阅读题</td></tr>
+      <tr><td>5 平台</td><td>配置三层来源与可写边界、扩展为何不能 API 写入</td><td><code>config/AGENTS.md</code>、<code>AGENTS.md</code></td><td>安全与治理题</td></tr>
+      <tr><td>5 平台</td><td>nginx 单一入口、逐段 location、SSE 设置</td><td><code>docker/nginx/nginx.conf:81-310</code></td><td>配置解读题</td></tr>
+      <tr><td>5 平台</td><td>SQLite→PG、内存→Redis 的触发条件与代价</td><td><code>config/database_config.py</code>、<code>stream_bridge/redis.py</code></td><td>容量规划题</td></tr>
+      <tr><td>5 平台</td><td>trace id 与 run id、Langfuse trace id 的区别</td><td><code>deerflow/AGENTS.md</code>、<code>trace_context.py</code></td><td>排障题</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="capstone">
+  <h2><span class="no">8</span>贯穿式主线实验（综合验收）</h2>
+  <p>五个模块都学完后，用同一条实验串起全部知识点。该实验同时可作为综合考试的场景题素材。</p>
+  <h3>实验：追踪一条「让 Agent 生成文件并预览」的完整路径</h3>
+  <ol>
+    <li><strong>前端层：</strong>在输入框提交一句要求生成文件的指令，记录乐观消息、run 创建请求、首帧时间、流结束后的状态收尾。</li>
+    <li><strong>Gateway 层：</strong>抓取 <code>POST /api/threads/{id}/runs/stream</code> 的请求与响应头，说明幂等键与 <code>Content-Location</code>；在运行中手动断开连接，观察 run 是否被取消（以及原因）。</li>
+    <li><strong>运行时层：</strong>指出产物写入走的是哪个工具、哪层中间件负责回执与句柄解析，产物句柄如何进入线程状态。</li>
+    <li><strong>模型与 Agent 层：</strong>抓取这次请求的完整提示词分段（系统提示、动态上下文、技能元数据），说明哪一段是请求级人类数据；列出本次产生的 SSE 事件类型。</li>
+    <li><strong>平台层：</strong>用同一条 trace id 在前端、Gateway、运行时三段日志中定位这次请求；说明如果把广播后端换成 Redis、把数据库换成 PostgreSQL，哪些行为会变化、哪些不变。</li>
+    <li><strong>综合说明：</strong>写一份一页纸的说明，解释「产物列表为什么以服务端状态为准」「run.end 为什么由 worker 写」「replay gap 为什么不能当结束」三个结论之间的内在联系。</li>
+  </ol>
+  <div class="note">
+    <strong>评分建议：</strong>不以「答对术语」为主，而以「能否沿着同一条链路自洽解释」为主。任一环节出现「因为文档这么写」而非「因为这段代码这么做」，判为未掌握。
+  </div>
+</section>
+
+<footer>sharkflow 五层课程结构 · 基于 main 分支 commit 3739dd6 的真实代码整理 · 仅供授课与出题使用</footer>
+</main>
+</div>
+</body>
+</html>
